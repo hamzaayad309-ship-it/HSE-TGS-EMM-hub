@@ -668,6 +668,40 @@
         };
     </script>
 
+    <script>
+        const STORAGE_KEY = "hse_safety_hub_state_v2";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        let deferredInstallPrompt = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let cloudDocRef = null;
+        let cloudConnected = false;
+        let isApplyingRemoteSnapshot = false;
+
+        const defaultAccounts = [
+            { id: "admin-1", name: "admin", username: "admin", passcode: "123", role: "ADMIN" },
+            { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "HSE" }
+        ];
+
+        const categoryConfig = {
+            PERSONNEL: {
+                en: "Personnel Certificates",
+                ar: "شهادات الأفراد والتدريب",
+                subfolders: ["Safety & Induction", "Work Permits", "Medical & Fitness"]
+            },
+            EQUIPMENT: {
+                en: "Equipment Certificates",
+                ar: "شهادات المعدات والآليات",
+                subfolders: ["Heavy Vehicles", "Fire & Gas", "Pressure & Tools"]
+            },
+            LIFTING_GEAR: {
+                en: "Lifting Gear & Plans",
+                ar: "معدات وخطط الرفع",
+                subfolders: ["Cranes & Hoists", "Slings & Shackles", "Lifting Plans"]
+            }
+        };
+
         function cleanExtractedHolderName(rawName) {
             if (!rawName) return "";
             let cleaned = rawName.split("|")[0].trim();
@@ -704,7 +738,7 @@
                 );
                 holder = cleanExtractedHolderName(candidate) || `${fallbackFileName.replace(/\.[^.]+$/, "")} (Page ${pageNum})`;
             }
-        };
+        }
 
         function getOffsetDateStr(offsetDays = 0) {
             const d = new Date();
@@ -1161,21 +1195,22 @@
             // Extract Person / Holder Name
             let holder = "";
             const namePatterns = [
-                /(?:this is to certify that|certify that|awarded to|issued to|holder name|employee name|person name|name|اسم الشخص|الاسم|المتدرب|حامل الشهادة)\s*[:\-]?\s*([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF\s.'-]{2,48})/i
+                /(?:this is to certify that|certify that|awarded to|issued to|holder name|employee name|person name|name|اسم الشخص|الاسم|المتدرب|حامل الشهادة)\s*[:\-]?\s*([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF\s.'-]{2,60})/i,
+                /\b((?:Mr|Mrs|Ms|Miss|Eng|Dr)\.?\s+[A-Za-z][A-Za-z\s.'-]{2,45})/i
             ];
             for (const pat of namePatterns) {
                 const match = joined.match(pat);
                 if (match && match[1]) {
-                    holder = match[1].split("|")[0].trim();
-                    break;
+                    holder = cleanExtractedHolderName(match[1]);
+                    if (holder) break;
                 }
             }
             if (!holder) {
                 const candidate = lines.find(l =>
-                    /^[A-Za-z\u0600-\u06FF\s.'-]{4,42}$/.test(l) &&
+                    /^[A-Za-z\u0600-\u06FF\s.'-]{4,48}$/.test(l) &&
                     !/(certificate|safety|training|issue|expiry|valid|date|barcode|serial|company|authority|ministry|shutterstock)/i.test(l)
                 );
-                holder = candidate || `${fallbackFileName.replace(/\.[^.]+$/, "")} (Page ${pageNum})`;
+                holder = cleanExtractedHolderName(candidate) || `${fallbackFileName.replace(/\.[^.]+$/, "")} (Page ${pageNum})`;
             }
 
             // Extract Dates (Issue Date & Expiry Date)
