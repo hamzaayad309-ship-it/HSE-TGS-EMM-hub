@@ -22,9 +22,165 @@
         .safe-bottom {
             padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
         }
+        .tgs-login-bg {
+            background: radial-gradient(circle at 22% 18%, rgba(30, 58, 138, 0.34), transparent 46%),
+                        radial-gradient(circle at 82% 78%, rgba(15, 23, 42, 0.85), rgba(8, 15, 34, 0.98) 75%);
+            background-color: #0b1428;
+        }
+        .tgs-auth-card {
+            background: linear-gradient(180deg, rgba(19, 29, 52, 0.96) 0%, rgba(13, 21, 39, 0.98) 100%);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+            box-shadow: 0 28px 70px rgba(2, 6, 23, 0.72);
+        }
+        .tgs-header-banner {
+            background: linear-gradient(180deg, rgba(24, 39, 71, 0.75) 0%, rgba(17, 27, 49, 0.45) 100%);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .tgs-input-box {
+            background-color: rgba(11, 18, 34, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.75);
+        }
+        .tgs-input-box:focus-within {
+            border-color: rgba(96, 165, 250, 0.75);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+        }
+        .tgs-signin-btn {
+            background: linear-gradient(180deg, #273c68 0%, #16233f 100%);
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            box-shadow: 0 10px 24px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .tgs-signin-btn:hover {
+            background: linear-gradient(180deg, #2f487c 0%, #1b2c4f 100%);
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24 lg:pb-8 selection:bg-sky-500/30 selection:text-sky-200">
+    <!-- First-Screen Login Gate (Styled to match reference card) -->
+    <div id="login-gate-screen" class="fixed inset-0 z-50 tgs-login-bg flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-[400px] rounded-2xl tgs-auth-card overflow-hidden my-auto">
+            <!-- Top Brand Banner inside Card -->
+            <div class="tgs-header-banner px-5 py-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 rounded-xl bg-slate-900/90 border border-sky-400/35 p-1.5 flex items-center justify-center shrink-0 shadow-md">
+                        <svg viewBox="0 0 64 64" class="w-full h-full" aria-label="OSSFZCO Logo">
+                            <defs>
+                                <linearGradient id="ossfzcoGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#38bdf8" />
+                                    <stop offset="100%" stop-color="#2563eb" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="32" cy="32" r="26" fill="none" stroke="url(#ossfzcoGrad)" stroke-width="4.5" />
+                            <path d="M20 33l8 8 16-18" fill="none" stroke="#34d399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <text x="32" y="55" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="900" font-family="Inter, sans-serif" letter-spacing="0.6">OSSFZCO</text>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 id="login-system-title" class="text-base sm:text-lg font-extrabold text-white leading-tight tracking-tight truncate">OSSFZCO</h1>
+                        <p id="login-system-subtitle" class="text-xs text-slate-300/85 flex items-center gap-1.5 mt-0.5 truncate">
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <span id="login-private-label">Safety Files · Private area</span>
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleLanguage()" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 border border-slate-600/50 text-[11px] font-bold text-slate-200 shrink-0 transition">
+                    <span id="login-lang-label">عربي</span>
+                </button>
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-5 space-y-4">
+                <!-- Segmented Tabs: Sign in / Request access -->
+                <div class="grid grid-cols-2 p-1 rounded-xl bg-[#0b1222]/90 border border-slate-700/60 gap-1">
+                    <button type="button" id="auth-tab-signin" onclick="switchAuthGateTab('signin')" class="py-2 rounded-lg bg-[#27385c] text-white text-xs font-bold shadow-xs transition">
+                        <span id="tab-signin-label">Sign in</span>
+                    </button>
+                    <button type="button" id="auth-tab-request" onclick="switchAuthGateTab('request')" class="py-2 rounded-lg text-slate-400 hover:text-slate-200 text-xs font-semibold transition">
+                        <span id="tab-request-label">Request access</span>
+                    </button>
+                </div>
+
+                <!-- Sign In Form -->
+                <div id="gate-signin-panel" class="space-y-3">
+                    <div class="tgs-input-box rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 transition">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                        <input
+                            id="login-username-input"
+                            type="text"
+                            autocomplete="username"
+                            onkeydown="if(event.key==='Enter') attemptSystemLogin();"
+                            placeholder="Username"
+                            class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-slate-400/80 focus:outline-none"
+                        />
+                    </div>
+
+                    <div class="tgs-input-box rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 transition">
+                        <i data-lucide="key-round" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                        <input
+                            id="login-passcode-input"
+                            type="password"
+                            inputmode="numeric"
+                            autocomplete="current-password"
+                            onkeydown="if(event.key==='Enter') attemptSystemLogin();"
+                            placeholder="Password"
+                            class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-slate-400/80 focus:outline-none"
+                        />
+                        <button type="button" onclick="toggleLoginPasswordVisibility()" aria-label="Toggle Password Visibility" class="text-slate-400 hover:text-slate-200 p-0.5 shrink-0 transition">
+                            <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div id="login-error-box" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold"></div>
+
+                    <button type="button" onclick="attemptSystemLogin()" class="w-full py-2.5 rounded-xl tgs-signin-btn text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.99] transition">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span id="btn-login-submit">Sign in</span>
+                    </button>
+
+                    <div class="pt-1 text-center space-y-2.5">
+                        <p class="text-[11px] text-slate-400">
+                            <span id="lbl-login-no-account-prefix">No account?</span>
+                            <button type="button" onclick="switchAuthGateTab('request')" class="text-sky-400 hover:text-sky-300 hover:underline font-medium inline">
+                                <span id="lbl-login-no-account-link">Request one and the manager approves it.</span>
+                            </button>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Inline Request Access Panel -->
+                <div id="gate-request-panel" class="hidden space-y-2.5 text-xs">
+                    <div class="tgs-input-box rounded-xl px-3 py-2">
+                        <input id="inline-req-name" type="text" placeholder="Full name / Username" class="w-full bg-transparent text-white placeholder-slate-400/80 focus:outline-none" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="tgs-input-box rounded-xl px-3 py-2">
+                            <input id="inline-req-contact" type="text" placeholder="Phone or email" class="w-full bg-transparent text-white placeholder-slate-400/80 focus:outline-none" />
+                        </div>
+                        <div class="tgs-input-box rounded-xl px-2.5 py-2">
+                            <select id="inline-req-role" class="w-full bg-transparent text-white text-xs focus:outline-none">
+                                <option value="SUPERVISOR" class="bg-slate-900">SUPERVISOR</option>
+                                <option value="INSPECTOR" class="bg-slate-900">INSPECTOR</option>
+                                <option value="ADMIN" class="bg-slate-900">ADMIN</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="tgs-input-box rounded-xl px-3 py-2">
+                        <textarea id="inline-req-info" rows="2" placeholder="Write desired passcode, department, or custom details for the manager..." class="w-full bg-transparent text-white placeholder-slate-400/80 focus:outline-none resize-none"></textarea>
+                    </div>
+                    <button type="button" onclick="submitInlineAccountRequest()" class="w-full py-2.5 rounded-xl tgs-signin-btn text-white text-xs font-bold transition">
+                        <span id="btn-inline-request-submit">Send Request to Manager</span>
+                    </button>
+                    <div class="text-center pt-0.5">
+                        <button type="button" onclick="switchAuthGateTab('signin')" class="text-[11px] text-sky-400 hover:underline">
+                            <span id="btn-back-to-signin">Back to Sign in</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Shell (Hidden until username & passcode are verified) -->
+    <div id="system-main-shell" class="hidden">
     <!-- Top Mobile & Desktop App Header -->
     <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -54,6 +210,9 @@
                 </button>
                 <button type="button" onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">
                     <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="logoutSystem()" title="Lock / Logout" aria-label="Lock / Logout" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
@@ -262,6 +421,8 @@
             </div>
         </section>
     </main>
+    </div>
+    <!-- End System Shell -->
 
     <!-- Bottom Navigation Bar for Mobile App Experience -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom lg:hidden">
@@ -287,7 +448,7 @@
     </nav>
 
     <!-- Account Request Modal -->
-    <div id="account-request-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="account-request-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-md shadow-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
                 <h3 class="text-sm sm:text-base font-extrabold text-white">Request Account from Main Admin</h3>
@@ -297,8 +458,26 @@
             </div>
             <div class="p-5 space-y-3 text-xs">
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Full Name</label>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Full Name / Username</label>
                     <input id="req-full-name" type="text" placeholder="e.g. Tariq Al-Kaabi" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Phone / Email</label>
+                        <input id="req-contact" type="text" placeholder="0770... or name@site.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Requested Role</label>
+                        <select id="req-role" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <option value="SUPERVISOR">SUPERVISOR</option>
+                            <option value="INSPECTOR">INSPECTOR</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Desired Passcode / Custom Information</label>
+                    <textarea id="req-custom-info" rows="3" placeholder="Write desired passcode, department, badge ID, or notes for the main system account..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
@@ -456,7 +635,7 @@
     </div>
 
     <!-- Toast Notification Box -->
-    <div id="toast-box" class="hidden fixed bottom-20 lg:bottom-6 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">
+    <div id="toast-box" class="hidden fixed bottom-20 lg:bottom-6 inset-x-0 z-[70] flex justify-center px-4 pointer-events-none">
         <div id="toast-message" class="px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs font-extrabold shadow-xl"></div>
     </div>
 
@@ -490,9 +669,9 @@
         let isApplyingRemoteSnapshot = false;
 
         const defaultAccounts = [
-            { id: "admin-1", name: "Main Admin (HSE Manager)", role: "ADMIN" },
-            { id: "sup-1", name: "Site Supervisor", role: "SUPERVISOR" },
-            { id: "insp-1", name: "Safety Inspector", role: "INSPECTOR" }
+            { id: "admin-1", name: "Main Admin (HSE Manager)", username: "admin", passcode: "1234", role: "ADMIN" },
+            { id: "sup-1", name: "Site Supervisor", username: "supervisor", passcode: "2222", role: "SUPERVISOR" },
+            { id: "insp-1", name: "Safety Inspector", username: "inspector", passcode: "3333", role: "INSPECTOR" }
         ];
 
         const categoryConfig = {
@@ -546,6 +725,7 @@
         function normalizeStateShape(raw, fallback = null) {
             const base = fallback || {
                 lang: "en",
+                isAuthenticated: false,
                 activeAccountId: "admin-1",
                 accounts: [...defaultAccounts],
                 accountRequests: [],
@@ -553,12 +733,13 @@
                 handovers: []
             };
             return {
-                lang: raw.lang === "ar" ? "ar" : (raw.lang === "en" ? "en" : base.lang),
-                activeAccountId: typeof raw.activeAccountId === "string" && raw.activeAccountId ? raw.activeAccountId : base.activeAccountId,
-                accounts: Array.isArray(raw.accounts) && raw.accounts.length ? raw.accounts : base.accounts,
-                accountRequests: Array.isArray(raw.accountRequests) ? raw.accountRequests : base.accountRequests,
-                records: Array.isArray(raw.records) ? raw.records : base.records,
-                handovers: Array.isArray(raw.handovers) ? raw.handovers : base.handovers
+                lang: raw?.lang === "ar" ? "ar" : (raw?.lang === "en" ? "en" : base.lang),
+                isAuthenticated: typeof raw?.isAuthenticated === "boolean" ? raw.isAuthenticated : base.isAuthenticated,
+                activeAccountId: typeof raw?.activeAccountId === "string" && raw.activeAccountId ? raw.activeAccountId : base.activeAccountId,
+                accounts: Array.isArray(raw?.accounts) && raw.accounts.length ? raw.accounts : base.accounts,
+                accountRequests: Array.isArray(raw?.accountRequests) ? raw.accountRequests : base.accountRequests,
+                records: Array.isArray(raw?.records) ? raw.records : base.records,
+                handovers: Array.isArray(raw?.handovers) ? raw.handovers : base.handovers
             };
         }
 
@@ -590,6 +771,7 @@
         function buildShareableLink() {
             const payload = {
                 lang: appState.lang,
+                isAuthenticated: appState.isAuthenticated,
                 activeAccountId: appState.activeAccountId,
                 accounts: appState.accounts,
                 accountRequests: appState.accountRequests,
@@ -610,7 +792,7 @@
             try {
                 const link = buildShareableLink();
                 if (link.length > 120000) {
-                    showToast(appState.lang === "ar" ? "حجم البيانات كبير للرابط؛ يُنصح باستخدام التصدير JSON أو المزامنة السحابية" : "Dataset is large for a URL; use JSON Export or Cloud Sync");
+                    showToast(appState.lang === "ar" ? "حجم البيانات كبير للرابط؛ استخدم تصدير JSON" : "Dataset is large for a URL; use JSON Export");
                     return;
                 }
                 let copied = false;
@@ -629,9 +811,9 @@
                 document.body.removeChild(ta);
 
                 if (copied) {
-                    showToast(appState.lang === "ar" ? "تم نسخ الرابط المباشر للمشاركة بنجاح" : "Shareable link copied to clipboard");
+                    showToast(appState.lang === "ar" ? "تم نسخ الرابط المباشر بنجاح" : "Shareable link copied");
                 } else {
-                    window.prompt(appState.lang === "ar" ? "انسخ الرابط التالي لمشاركته:" : "Copy this link to share:", link);
+                    window.prompt(appState.lang === "ar" ? "انسخ الرابط التالي:" : "Copy this link:", link);
                 }
             } catch (err) {
                 showToast(appState.lang === "ar" ? "تعذر إنشاء رابط المشاركة" : "Could not generate share link");
@@ -643,11 +825,9 @@
             if (sharedState && Array.isArray(sharedState.records)) {
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedState));
-                } catch (e) {
-                    console.warn("Shared state cache warning:", e);
-                }
+                } catch (e) {}
                 setTimeout(() => {
-                    showToast(sharedState.lang === "ar" ? "تم فتح البيانات المشاركة بنجاح" : "Shared safety records loaded");
+                    showToast(sharedState.lang === "ar" ? "تم فتح البيانات المشاركة" : "Shared records loaded");
                 }, 250);
                 return sharedState;
             }
@@ -656,11 +836,10 @@
                 if (raw) {
                     return normalizeStateShape(JSON.parse(raw));
                 }
-            } catch (e) {
-                console.warn("State load fallback:", e);
-            }
+            } catch (e) {}
             return {
                 lang: "en",
+                isAuthenticated: false,
                 activeAccountId: "admin-1",
                 accounts: [...defaultAccounts],
                 accountRequests: [],
@@ -690,6 +869,155 @@
                 ],
                 handovers: []
             };
+        }
+
+        function syncAuthVisibility() {
+            const gateEl = document.getElementById("login-gate-screen");
+            const shellEl = document.getElementById("system-main-shell");
+            const loggedIn = Boolean(appState.isAuthenticated);
+            if (gateEl) gateEl.classList.toggle("hidden", loggedIn);
+            if (shellEl) shellEl.classList.toggle("hidden", !loggedIn);
+        }
+
+        function switchAuthGateTab(tab) {
+            const isRequest = tab === "request";
+            const signInTab = document.getElementById("auth-tab-signin");
+            const reqTab = document.getElementById("auth-tab-request");
+            const signInPanel = document.getElementById("gate-signin-panel");
+            const reqPanel = document.getElementById("gate-request-panel");
+            const errBox = document.getElementById("login-error-box");
+
+            if (errBox) errBox.classList.add("hidden");
+            if (signInPanel) signInPanel.classList.toggle("hidden", isRequest);
+            if (reqPanel) reqPanel.classList.toggle("hidden", !isRequest);
+
+            if (signInTab) {
+                signInTab.className = isRequest
+                    ? "py-2 rounded-lg text-slate-400 hover:text-slate-200 text-xs font-semibold transition"
+                    : "py-2 rounded-lg bg-[#27385c] text-white text-xs font-bold shadow-xs transition";
+            }
+            if (reqTab) {
+                reqTab.className = isRequest
+                    ? "py-2 rounded-lg bg-[#27385c] text-white text-xs font-bold shadow-xs transition"
+                    : "py-2 rounded-lg text-slate-400 hover:text-slate-200 text-xs font-semibold transition";
+            }
+        }
+
+        function toggleLoginPasswordVisibility() {
+            const input = document.getElementById("login-passcode-input");
+            const icon = document.getElementById("login-eye-icon");
+            if (!input) return;
+            const makeVisible = input.type === "password";
+            input.type = makeVisible ? "text" : "password";
+            if (icon) {
+                icon.setAttribute("data-lucide", makeVisible ? "eye-off" : "eye");
+                if (window.lucide && typeof window.lucide.createIcons === "function") {
+                    window.lucide.createIcons();
+                }
+            }
+        }
+
+        function submitInlineAccountRequest() {
+            const fullName = (document.getElementById("inline-req-name")?.value || "").trim();
+            const contact = (document.getElementById("inline-req-contact")?.value || "").trim();
+            const role = document.getElementById("inline-req-role")?.value || "SUPERVISOR";
+            const customInfo = (document.getElementById("inline-req-info")?.value || "").trim();
+
+            if (!fullName) {
+                showToast(appState.lang === "ar" ? "يرجى إدخال الاسم الكامل" : "Please enter your full name");
+                return;
+            }
+            if (!Array.isArray(appState.accountRequests)) {
+                appState.accountRequests = [];
+            }
+            appState.accountRequests.unshift({
+                id: "req-" + Date.now(),
+                fullName,
+                contact,
+                role,
+                customInfo,
+                status: "PENDING",
+                createdAt: new Date().toLocaleString()
+            });
+            ["inline-req-name", "inline-req-contact", "inline-req-info"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "";
+            });
+            saveState(true);
+            switchAuthGateTab("signin");
+            showToast(appState.lang === "ar" ? "تم إرسال الطلب للمدير للموافقة عليه" : "Request sent to the manager for approval");
+        }
+
+        function attemptSystemLogin() {
+            const isAr = appState.lang === "ar";
+            const userInput = (document.getElementById("login-username-input")?.value || "").trim().toLowerCase();
+            const codeInput = (document.getElementById("login-passcode-input")?.value || "").trim();
+            const errBox = document.getElementById("login-error-box");
+
+            if (!userInput || !codeInput) {
+                if (errBox) {
+                    errBox.textContent = isAr ? "يرجى إدخال اسم المستخدم والرمز." : "Please enter both username and passcode.";
+                    errBox.classList.remove("hidden");
+                }
+                return;
+            }
+
+            const matchedAccount = appState.accounts.find(acc => {
+                const uMatch = (acc.username || "").toLowerCase() === userInput || (acc.name || "").toLowerCase() === userInput;
+                const pMatch = String(acc.passcode || "").trim() === codeInput;
+                return uMatch && pMatch;
+            });
+
+            if (!matchedAccount) {
+                if (errBox) {
+                    errBox.textContent = isAr ? "اسم المستخدم أو الرمز غير صحيح." : "Invalid username or passcode.";
+                    errBox.classList.remove("hidden");
+                }
+                return;
+            }
+
+            if (errBox) errBox.classList.add("hidden");
+            const codeEl = document.getElementById("login-passcode-input");
+            if (codeEl) codeEl.value = "";
+
+            appState.activeAccountId = matchedAccount.id;
+            appState.isAuthenticated = true;
+            saveState(true);
+            syncAuthVisibility();
+            renderApp();
+            showToast(isAr ? `مرحباً ${matchedAccount.name}` : `Welcome, ${matchedAccount.name}`);
+        }
+
+        function logoutSystem() {
+            appState.isAuthenticated = false;
+            saveState(false);
+            const codeEl = document.getElementById("login-passcode-input");
+            if (codeEl) codeEl.value = "";
+            const errBox = document.getElementById("login-error-box");
+            if (errBox) errBox.classList.add("hidden");
+            syncAuthVisibility();
+            if (window.lucide && typeof window.lucide.createIcons === "function") {
+                window.lucide.createIcons();
+            }
+        }
+
+        function approveAccountRequest(reqId) {
+            const req = (appState.accountRequests || []).find(r => r.id === reqId);
+            if (!req) return;
+            req.status = "APPROVED";
+            const newAccId = "acc-" + Date.now();
+            const extractedCode = (req.customInfo || "").match(/\b\d{4,8}\b/)?.[0] || "1111";
+            appState.accounts.push({
+                id: newAccId,
+                name: req.fullName,
+                username: req.fullName.toLowerCase().replace(/\s+/g, "."),
+                passcode: extractedCode,
+                role: req.role || "SUPERVISOR"
+            });
+            appState.activeAccountId = newAccId;
+            saveState(true);
+            renderApp();
+            showToast(appState.lang === "ar" ? `تمت الموافقة وإنشاء الحساب (الرمز: ${extractedCode})` : `Request approved & account created (PIN: ${extractedCode})`);
         }
 
         let appState = loadInitialState();
@@ -1279,8 +1607,21 @@
                 if (el) el.textContent = val;
             };
             setTxt("lang-toggle-label", isAr ? "EN" : "عربي");
-            setTxt("app-brand-title", isAr ? "منظومة شهادات وملفات السلامة" : "HSE Documents & Certificates");
-            setTxt("app-brand-subtitle", isAr ? "إدارة سريعة للهواتف والأجهزة" : "Mobile HSE & Certificate Hub");
+            setTxt("login-lang-label", isAr ? "EN" : "عربي");
+            setTxt("login-system-title", "OSSFZCO");
+            setTxt("login-private-label", isAr ? "ملفات السلامة · منطقة خاصة" : "Safety Files · Private area");
+            setTxt("tab-signin-label", isAr ? "تسجيل الدخول" : "Sign in");
+            setTxt("tab-request-label", isAr ? "طلب صلاحية" : "Request access");
+            setTxt("btn-login-submit", isAr ? "تسجيل الدخول" : "Sign in");
+            setTxt("lbl-login-no-account-prefix", isAr ? "ليس لديك حساب؟" : "No account?");
+            setTxt("lbl-login-no-account-link", isAr ? "اطلب حساباً والمدير يوافق عليه." : "Request one and the manager approves it.");
+            setTxt("btn-inline-request-submit", isAr ? "إرسال الطلب للمدير" : "Send Request to Manager");
+            setTxt("btn-back-to-signin", isAr ? "العودة إلى تسجيل الدخول" : "Back to Sign in");
+
+            const loginUserInput = document.getElementById("login-username-input");
+            if (loginUserInput) loginUserInput.placeholder = isAr ? "اسم المستخدم" : "Username";
+            const loginCodeInput = document.getElementById("login-passcode-input");
+            if (loginCodeInput) loginCodeInput.placeholder = isAr ? "كلمة المرور / الرمز" : "Password";
             setTxt("lbl-req-banner-title", isAr ? "ليس لديك حساب؟ أرسل طلب حساب إلى الحساب الرئيسي للنظام" : "Don't have an account? Request access from the Main System Account");
             setTxt("lbl-req-banner-desc", isAr ? "اكتب اسمك ومعلومات التواصل والصلاحية المطلوبة وأي تفاصيل إضافية للحساب الرئيسي." : "Submit your details, desired role, and custom notes directly to the main administrator.");
             setTxt("btn-open-req-modal", isAr ? "طلب حساب جديد" : "Request Account");
@@ -1547,6 +1888,7 @@
 
         function renderApp() {
             try {
+                syncAuthVisibility();
                 renderAccountsUI();
                 renderStatsAndSubfolders();
                 renderRecords();
@@ -1560,6 +1902,11 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             Object.assign(window, {
+                attemptSystemLogin,
+                logoutSystem,
+                switchAuthGateTab,
+                toggleLoginPasswordVisibility,
+                submitInlineAccountRequest,
                 toggleLanguage,
                 toggleTheme,
                 selectCategory,
