@@ -675,9 +675,8 @@
         let isApplyingRemoteSnapshot = false;
 
         const defaultAccounts = [
-            { id: "admin-1", name: "HSE Manager", username: "hse manager", passcode: "123", role: "ADMIN" },
-            { id: "sup-1", name: "Site Supervisor", username: "supervisor", passcode: "2222", role: "SUPERVISOR" },
-            { id: "insp-1", name: "Safety Inspector", username: "inspector", passcode: "3333", role: "INSPECTOR" }
+            { id: "admin-1", name: "admin", username: "admin", passcode: "123", role: "ADMIN" },
+            { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "SUPERVISOR" }
         ];
 
         const categoryConfig = {
@@ -968,7 +967,7 @@
                 return;
             }
 
-            // Ensure default HSE Manager account always accepts "hse manager" or "admin" with passcode "123"
+            // Ensure default admin account always accepts "admin" with passcode "123"
             const matchedAccount = appState.accounts.find(acc => {
                 const accUser = (acc.username || "").toLowerCase();
                 const accName = (acc.name || "").toLowerCase();
@@ -1077,8 +1076,8 @@
                 const payload = normalizeStateShape(appState);
                 const primaryAdmin = payload.accounts.find(a => a.id === "admin-1");
                 if (primaryAdmin) {
-                    primaryAdmin.name = "HSE Manager";
-                    primaryAdmin.username = "hse manager";
+                    primaryAdmin.name = "admin";
+                    primaryAdmin.username = "admin";
                     primaryAdmin.passcode = "123";
                     primaryAdmin.role = "ADMIN";
                 }
