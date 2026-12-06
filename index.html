@@ -79,6 +79,28 @@
 
     <!-- Main Content Container -->
     <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
+        <!-- Account Request Banner for Users Without an Account -->
+        <section id="account-request-banner" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/70 via-slate-900 to-sky-950/60 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-extrabold uppercase">Main System Account</span>
+                    <span id="pending-requests-pill" class="hidden px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">0</span>
+                </div>
+                <h2 id="lbl-req-banner-title" class="text-xs sm:text-sm font-extrabold text-white">Don't have an account? Request access from the Main System Account</h2>
+                <p id="lbl-req-banner-desc" class="text-[11px] text-slate-400">Submit your details, desired role, and custom notes directly to the main administrator.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openAccountRequestModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span id="btn-open-req-modal">Request Account</span>
+                </button>
+                <button type="button" onclick="openAccountsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="inbox" class="w-4 h-4 text-amber-400"></i>
+                    <span id="btn-manage-requests">Requests</span>
+                </button>
+            </div>
+        </section>
+
         <!-- KPI Summary Cards (2x2 on mobile, 4 cols on desktop) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button type="button" onclick="setStatusFilter('ALL')" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 hover:border-sky-500/50 text-start transition active:scale-[0.99]">
@@ -264,6 +286,46 @@
         </div>
     </nav>
 
+    <!-- Account Request Modal -->
+    <div id="account-request-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Request Account from Main Admin</h3>
+                <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Full Name</label>
+                    <input id="req-full-name" type="text" placeholder="e.g. Tariq Al-Kaabi" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Phone / Email</label>
+                        <input id="req-contact" type="text" placeholder="0770... or name@site.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Requested Role</label>
+                        <select id="req-role" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <option value="SUPERVISOR">SUPERVISOR</option>
+                            <option value="INSPECTOR">INSPECTOR</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Department / Site / Custom Information</label>
+                    <textarea id="req-custom-info" rows="3" placeholder="Write any details, department, badge ID, or notes for the main system account..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
+                </div>
+                <div class="pt-1 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeAllModals()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">Cancel</button>
+                    <button type="button" onclick="submitAccountRequest()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold">Send Request</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Add / Edit Certificate Modal -->
     <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-lg shadow-2xl overflow-hidden">
@@ -361,14 +423,145 @@
         </div>
     </div>
 
-    <!-- Accounts Modal -->
+    <!-- Accounts & Requests Modal -->
     <div id="accounts-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-md shadow-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                <h3 class="text-sm sm:text-base font-extrabold text-white">Active Accounts</h3>
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Active Accounts & Requests</h3>
                 <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div id="accounts-list" class="space-y-2.5"></div>
+                <div class="pt-3 border-t border-slate-800 space-y-2">
+                    <div class="text-xs font-extrabold text-amber-300">Main Admin Account Requests</div>
+                    <div id="account-requests-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Record Details Modal -->
+    <div id="record-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Certificate Details</h3>
+                <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="record-detail-body" class="p-5 space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Box -->
+    <div id="toast-box" class="hidden fixed bottom-20 lg:bottom-6 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">
+        <div id="toast-message" class="px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs font-extrabold shadow-xl"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.__hseFirebase = {
+            initializeApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            getFirestore,
+            doc,
+            setDoc,
+            onSnapshot
+        };
+    </script>
+
+    <script>
+        const STORAGE_KEY = "hse_safety_hub_state_v1";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        let deferredInstallPrompt = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let cloudDocRef = null;
+        let cloudConnected = false;
+        let isApplyingRemoteSnapshot = false;
+
+        const defaultAccounts = [
+            { id: "admin-1", name: "Main Admin (HSE Manager)", role: "ADMIN" },
+            { id: "sup-1", name: "Site Supervisor", role: "SUPERVISOR" },
+            { id: "insp-1", name: "Safety Inspector", role: "INSPECTOR" }
+        ];
+
+        const categoryConfig = {
+            PERSONNEL: {
+                en: "Personnel Certificates",
+                ar: "شهادات الأفراد والتدريب",
+                subfolders: ["Safety & Induction", "Work Permits", "Medical & Fitness"]
+            },
+            EQUIPMENT: {
+                en: "Equipment Certificates",
+                ar: "شهادات المعدات والآليات",
+                subfolders: ["Heavy Vehicles", "Fire & Gas", "Pressure & Tools"]
+            },
+            LIFTING_GEAR: {
+                en: "Lifting Gear & Plans",
+                ar: "معدات وخطط الرفع",
+                subfolders: ["Cranes & Hoists", "Slings & Shackles", "Lifting Plans"]
+            }
+        };
+
+        function getOffsetDateStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().slice(0, 10);
+        }
+
+        function getRecordStatus(expiryDateStr) {
+            if (!expiryDateStr) return "VALID";
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            const exp = new Date(expiryDateStr + "T00:00:00");
+            if (Number.isNaN(exp.getTime())) return "VALID";
+            const diffDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return "EXPIRED";
+            if (diffDays <= 30) return "EXPIRING";
+            return "VALID";
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById("toast-box");
+            const txt = document.getElementById("toast-message");
+            if (!box || !txt) return;
+            txt.textContent = msg;
+            box.classList.remove("hidden");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.add("hidden");
+            }, 2600);
+        }
+
+        function normalizeStateShape(raw, fallback = null) {
+            const base = fallback || {
+                lang: "en",
+                activeAccountId: "admin-1",
+                accounts: [...defaultAccounts],
+                accountRequests: [],
+                records: [],
+                handovers: []
+            };
+            return {
+                lang: raw.lang === "ar" ? "ar" : (raw.lang === "en" ? "en" : base.lang),
+                activeAccountId: typeof raw.activeAccountId === "string" && raw.activeAccountId ? raw.activeAccountId : base.activeAccountId,
+                accounts: Array.isArray(raw.accounts) && raw.accounts.length ? raw.accounts : base.accounts,
+                accountRequests: Array.isArray(raw.accountRequests) ? raw.accountRequests : base.accountRequests,
+                records: Array.isArray(raw.records) ? raw.records : base.records,
+                handovers: Array.isArray(raw.handovers) ? raw.handovers : base.handovers
+            };
+        }
+
         function parseSharedPayloadFromUrl() {
             try {
                 const hashStr = window.location.hash || "";
@@ -399,6 +592,7 @@
                 lang: appState.lang,
                 activeAccountId: appState.activeAccountId,
                 accounts: appState.accounts,
+                accountRequests: appState.accountRequests,
                 records: appState.records,
                 handovers: appState.handovers
             };
@@ -469,6 +663,7 @@
                 lang: "en",
                 activeAccountId: "admin-1",
                 accounts: [...defaultAccounts],
+                accountRequests: [],
                 records: [
                     {
                         id: "rec-1",
@@ -529,14 +724,16 @@
         }
 
         async function pushStateToCloud(showFeedback = false) {
-            if (!db || !currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return false;
+            const fb = window.__hseFirebase;
+            if (!fb || !db || !currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return false;
             try {
-                await setDoc(cloudDocRef, {
+                await fb.setDoc(cloudDocRef, {
                     appId,
                     ownerUid: currentUser.uid,
                     lang: appState.lang,
                     activeAccountId: appState.activeAccountId,
                     accounts: appState.accounts,
+                    accountRequests: appState.accountRequests,
                     records: appState.records,
                     handovers: appState.handovers,
                     updatedAt: new Date().toISOString()
@@ -578,6 +775,11 @@
         }
 
         async function initCloudSync() {
+            const fb = window.__hseFirebase;
+            if (!fb) {
+                updateSyncBadge("OFFLINE");
+                return;
+            }
             try {
                 if (typeof __firebase_config === "undefined" || !__firebase_config) {
                     updateSyncBadge("OFFLINE");
@@ -588,27 +790,27 @@
                     updateSyncBadge("OFFLINE");
                     return;
                 }
-                const firebaseApp = initializeApp(firebaseConfig);
-                auth = getAuth(firebaseApp);
-                db = getFirestore(firebaseApp);
+                const firebaseApp = fb.initializeApp(firebaseConfig);
+                auth = fb.getAuth(firebaseApp);
+                db = fb.getFirestore(firebaseApp);
 
                 if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
+                    await fb.signInWithCustomToken(auth, __initial_auth_token);
                 } else {
-                    await signInAnonymously(auth);
+                    await fb.signInAnonymously(auth);
                 }
 
-                onAuthStateChanged(auth, (user) => {
+                fb.onAuthStateChanged(auth, (user) => {
                     currentUser = user;
                     if (!user) {
                         cloudDocRef = null;
                         updateSyncBadge("OFFLINE");
                         return;
                     }
-                    cloudDocRef = doc(db, "artifacts", appId, "users", user.uid, "hse_workspace", "main_state");
+                    cloudDocRef = fb.doc(db, "artifacts", appId, "users", user.uid, "hse_workspace", "main_state");
                     updateSyncBadge("SYNCED");
 
-                    onSnapshot(
+                    fb.onSnapshot(
                         cloudDocRef,
                         (snap) => {
                             if (!snap.exists()) {
@@ -805,9 +1007,75 @@
         }
 
         function closeAllModals() {
-            ["scan-modal", "handover-modal", "accounts-modal", "record-detail-modal"].forEach(id => {
+            ["scan-modal", "handover-modal", "accounts-modal", "record-detail-modal", "account-request-modal"].forEach(id => {
                 document.getElementById(id)?.classList.add("hidden");
             });
+        }
+
+        function openAccountRequestModal() {
+            closeAllModals();
+            document.getElementById("account-request-modal")?.classList.remove("hidden");
+        }
+
+        function submitAccountRequest() {
+            const fullName = (document.getElementById("req-full-name")?.value || "").trim();
+            const contact = (document.getElementById("req-contact")?.value || "").trim();
+            const role = document.getElementById("req-role")?.value || "SUPERVISOR";
+            const customInfo = (document.getElementById("req-custom-info")?.value || "").trim();
+
+            if (!fullName) {
+                showToast(appState.lang === "ar" ? "يرجى إدخال الاسم الكامل" : "Please enter your full name");
+                return;
+            }
+
+            if (!Array.isArray(appState.accountRequests)) {
+                appState.accountRequests = [];
+            }
+
+            appState.accountRequests.unshift({
+                id: "req-" + Date.now(),
+                fullName,
+                contact,
+                role,
+                customInfo,
+                status: "PENDING",
+                createdAt: new Date().toLocaleString()
+            });
+
+            ["req-full-name", "req-contact", "req-custom-info"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "";
+            });
+
+            saveState(true);
+            closeAllModals();
+            renderApp();
+            showToast(appState.lang === "ar" ? "تم إرسال طلب الحساب إلى الحساب الرئيسي" : "Account request sent to Main Admin");
+        }
+
+        function approveAccountRequest(reqId) {
+            const req = (appState.accountRequests || []).find(r => r.id === reqId);
+            if (!req) return;
+            req.status = "APPROVED";
+            const newAccId = "acc-" + Date.now();
+            appState.accounts.push({
+                id: newAccId,
+                name: req.fullName,
+                role: req.role || "SUPERVISOR"
+            });
+            appState.activeAccountId = newAccId;
+            saveState(true);
+            renderApp();
+            showToast(appState.lang === "ar" ? "تمت الموافقة وإنشاء الحساب" : "Request approved & account created");
+        }
+
+        function rejectAccountRequest(reqId) {
+            const req = (appState.accountRequests || []).find(r => r.id === reqId);
+            if (!req) return;
+            req.status = "REJECTED";
+            saveState(true);
+            renderApp();
+            showToast(appState.lang === "ar" ? "تم رفض الطلب" : "Request rejected");
         }
 
         function openScanModal(presetCat = null) {
@@ -1013,6 +1281,10 @@
             setTxt("lang-toggle-label", isAr ? "EN" : "عربي");
             setTxt("app-brand-title", isAr ? "منظومة شهادات وملفات السلامة" : "HSE Documents & Certificates");
             setTxt("app-brand-subtitle", isAr ? "إدارة سريعة للهواتف والأجهزة" : "Mobile HSE & Certificate Hub");
+            setTxt("lbl-req-banner-title", isAr ? "ليس لديك حساب؟ أرسل طلب حساب إلى الحساب الرئيسي للنظام" : "Don't have an account? Request access from the Main System Account");
+            setTxt("lbl-req-banner-desc", isAr ? "اكتب اسمك ومعلومات التواصل والصلاحية المطلوبة وأي تفاصيل إضافية للحساب الرئيسي." : "Submit your details, desired role, and custom notes directly to the main administrator.");
+            setTxt("btn-open-req-modal", isAr ? "طلب حساب جديد" : "Request Account");
+            setTxt("btn-manage-requests", isAr ? "الطلبات" : "Requests");
             setTxt("btn-add-cert-label", isAr ? "إضافة شهادة" : "Add / Scan");
             setTxt("lbl-stat-total", isAr ? "إجمالي السجلات" : "Total Records");
             setTxt("lbl-stat-valid", isAr ? "سارية" : "Valid");
@@ -1043,6 +1315,14 @@
             const badge = document.getElementById("active-role-badge");
             const hoBadge = document.getElementById("handover-pending-badge");
             const listEl = document.getElementById("accounts-list");
+            const reqListEl = document.getElementById("account-requests-list");
+            const reqPill = document.getElementById("pending-requests-pill");
+
+            const pendingReqs = (appState.accountRequests || []).filter(r => r.status === "PENDING");
+            if (reqPill) {
+                reqPill.textContent = appState.lang === "ar" ? `${pendingReqs.length} طلب معلق` : `${pendingReqs.length} pending`;
+                reqPill.classList.toggle("hidden", pendingReqs.length === 0);
+            }
 
             if (sel) {
                 sel.innerHTML = appState.accounts.map(a => `<option value="${a.id}" ${a.id === appState.activeAccountId ? "selected" : ""}>${a.name}</option>`).join("");
@@ -1072,6 +1352,30 @@
                         <button type="button" onclick="appState.activeAccountId='${a.id}';saveState();renderApp();closeAllModals();" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-[11px] font-bold">Select</button>
                     </div>
                 `).join("");
+            }
+
+            if (reqListEl) {
+                const reqs = appState.accountRequests || [];
+                if (!reqs.length) {
+                    reqListEl.innerHTML = `<div class="text-center text-slate-500 text-xs py-3">No account requests yet.</div>`;
+                } else {
+                    reqListEl.innerHTML = reqs.map(r => `
+                        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-white">${r.fullName}</span>
+                                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${r.status === "APPROVED" ? "bg-emerald-500/20 text-emerald-300" : (r.status === "REJECTED" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300")}">${r.status}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400">${r.contact || "-"} • Role: ${r.role || "SUPERVISOR"}</div>
+                            ${r.customInfo ? `<p class="text-[11px] text-slate-300 bg-slate-900/80 p-2 rounded-xl border border-slate-800/70">${r.customInfo}</p>` : ""}
+                            ${r.status === "PENDING" ? `
+                                <div class="flex items-center justify-end gap-1.5 pt-1">
+                                    <button type="button" onclick="approveAccountRequest('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Approve</button>
+                                    <button type="button" onclick="rejectAccountRequest('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-bold">Reject</button>
+                                </div>
+                            ` : ""}
+                        </div>
+                    `).join("");
+                }
             }
         }
 
@@ -1262,6 +1566,10 @@
                 setStatusFilter,
                 resetAllFilters,
                 updateFormSubfolders,
+                openAccountRequestModal,
+                submitAccountRequest,
+                approveAccountRequest,
+                rejectAccountRequest,
                 openScanModal,
                 saveCertificateRecord,
                 openEditRecordModal,
