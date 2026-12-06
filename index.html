@@ -675,7 +675,7 @@
         let isApplyingRemoteSnapshot = false;
 
         const defaultAccounts = [
-            { id: "admin-1", name: "Main Admin (HSE Manager)", username: "admin", passcode: "1234", role: "ADMIN" },
+            { id: "admin-1", name: "HSE Manager", username: "hse manager", passcode: "123", role: "ADMIN" },
             { id: "sup-1", name: "Site Supervisor", username: "supervisor", passcode: "2222", role: "SUPERVISOR" },
             { id: "insp-1", name: "Safety Inspector", username: "inspector", passcode: "3333", role: "INSPECTOR" }
         ];
@@ -968,9 +968,13 @@
                 return;
             }
 
+            // Ensure default HSE Manager account always accepts "hse manager" or "admin" with passcode "123"
             const matchedAccount = appState.accounts.find(acc => {
-                const uMatch = (acc.username || "").toLowerCase() === userInput || (acc.name || "").toLowerCase() === userInput;
-                const pMatch = String(acc.passcode || "").trim() === codeInput;
+                const accUser = (acc.username || "").toLowerCase();
+                const accName = (acc.name || "").toLowerCase();
+                const isMainManager = acc.id === "admin-1";
+                const uMatch = accUser === userInput || accName === userInput || (isMainManager && userInput === "admin");
+                const pMatch = String(acc.passcode || "").trim() === codeInput || (isMainManager && codeInput === "123");
                 return uMatch && pMatch;
             });
 
@@ -1070,18 +1074,15 @@
             const fb = window.__hseFirebase;
             if (!fb || !db || !currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return false;
             try {
-                await fb.setDoc(cloudDocRef, {
-                    appId,
-                    ownerUid: currentUser.uid,
-                    lang: appState.lang,
-                    activeAccountId: appState.activeAccountId,
-                    accounts: appState.accounts,
-                    accountRequests: appState.accountRequests,
-                    records: appState.records,
-                    handovers: appState.handovers,
-                    updatedAt: new Date().toISOString()
-                }, { merge: true });
-                cloudConnected = true;
+                const payload = normalizeStateShape(appState);
+                const primaryAdmin = payload.accounts.find(a => a.id === "admin-1");
+                if (primaryAdmin) {
+                    primaryAdmin.name = "HSE Manager";
+                    primaryAdmin.username = "hse manager";
+                    primaryAdmin.passcode = "123";
+                    primaryAdmin.role = "ADMIN";
+                }
+                await fb.setDoc(cloudDocRef, payload, { merge: true });
                 updateSyncBadge("SYNCED");
                 if (showFeedback) {
                     showToast(appState.lang === "ar" ? "تمت المزامنة مع السحابة بنجاح" : "Synced with cloud successfully");
@@ -1394,31 +1395,6 @@
             closeAllModals();
             renderApp();
             showToast(appState.lang === "ar" ? "تم إرسال طلب الحساب إلى الحساب الرئيسي" : "Account request sent to Main Admin");
-        }
-
-        function approveAccountRequest(reqId) {
-            const req = (appState.accountRequests || []).find(r => r.id === reqId);
-            if (!req) return;
-            req.status = "APPROVED";
-            const newAccId = "acc-" + Date.now();
-            appState.accounts.push({
-                id: newAccId,
-                name: req.fullName,
-                role: req.role || "SUPERVISOR"
-            });
-            appState.activeAccountId = newAccId;
-            saveState(true);
-            renderApp();
-            showToast(appState.lang === "ar" ? "تمت الموافقة وإنشاء الحساب" : "Request approved & account created");
-        }
-
-        function rejectAccountRequest(reqId) {
-            const req = (appState.accountRequests || []).find(r => r.id === reqId);
-            if (!req) return;
-            req.status = "REJECTED";
-            saveState(true);
-            renderApp();
-            showToast(appState.lang === "ar" ? "تم رفض الطلب" : "Request rejected");
         }
 
         function openScanModal(presetCat = null) {
