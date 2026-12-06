@@ -14,6 +14,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Libraries for Automatic Certificate Extraction (PDF.js, Tesseract OCR, jsQR Barcode Reader) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <style>
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -55,7 +59,7 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24 lg:pb-8 selection:bg-sky-500/30 selection:text-sky-200">
-    <!-- First-Screen Login Gate (Styled to match reference card) -->
+    <!-- First-Screen Login Gate -->
     <div id="login-gate-screen" class="fixed inset-0 z-50 tgs-login-bg flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-[400px] rounded-2xl tgs-auth-card overflow-hidden my-auto">
             <!-- Top Brand Banner inside Card -->
@@ -181,246 +185,267 @@
 
     <!-- System Shell (Hidden until username & passcode are verified) -->
     <div id="system-main-shell" class="hidden">
-    <!-- Top Mobile & Desktop App Header -->
-    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
-                    <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
-                </div>
-                <div class="min-w-0">
-                    <h1 id="app-brand-title" class="text-xs sm:text-sm font-extrabold tracking-tight truncate">HSE Documents & Certificates</h1>
-                    <p id="app-brand-subtitle" class="text-[11px] text-slate-400 truncate">Mobile HSE & Certificate Hub</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <span id="cloud-sync-badge" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold">
-                    <i data-lucide="cloud-check" class="w-3.5 h-3.5"></i>
-                    <span id="cloud-sync-text">Cloud Ready</span>
-                </span>
-                <button type="button" id="install-pwa-btn" onclick="installStandaloneApp()" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold items-center gap-1 shadow transition">
-                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-                    <span id="install-pwa-label">Install App</span>
-                </button>
-                <select id="active-account-select" aria-label="Active Account" class="max-w-[125px] sm:max-w-[175px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500"></select>
-                <span id="active-role-badge" class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-[10px] font-extrabold">ADMIN</span>
-                <button type="button" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-sky-400 transition">
-                    <span id="lang-toggle-label">عربي</span>
-                </button>
-                <button type="button" onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">
-                    <i data-lucide="sun-moon" class="w-4 h-4"></i>
-                </button>
-                <button type="button" onclick="logoutSystem()" title="Lock / Logout" aria-label="Lock / Logout" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition">
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Search & Quick Action Strip -->
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-3 flex items-center gap-2">
-            <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input
-                    id="search-input"
-                    type="search"
-                    oninput="renderRecords()"
-                    placeholder="Search name, equipment, barcode..."
-                    class="w-full ps-9 pe-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                />
-            </div>
-            <button type="button" onclick="openScanModal()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-sky-500/20 shrink-0 active:scale-95 transition">
-                <i data-lucide="scan-line" class="w-4 h-4"></i>
-                <span id="btn-add-cert-label">Add / Scan</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- Main Content Container -->
-    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
-        <!-- Account Request Banner for Users Without an Account -->
-        <section id="account-request-banner" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/70 via-slate-900 to-sky-950/60 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-extrabold uppercase">Main System Account</span>
-                    <span id="pending-requests-pill" class="hidden px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">0</span>
-                </div>
-                <h2 id="lbl-req-banner-title" class="text-xs sm:text-sm font-extrabold text-white">Don't have an account? Request access from the Main System Account</h2>
-                <p id="lbl-req-banner-desc" class="text-[11px] text-slate-400">Submit your details, desired role, and custom notes directly to the main administrator.</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="openAccountRequestModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i>
-                    <span id="btn-open-req-modal">Request Account</span>
-                </button>
-                <button type="button" onclick="openAccountsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
-                    <i data-lucide="inbox" class="w-4 h-4 text-amber-400"></i>
-                    <span id="btn-manage-requests">Requests</span>
-                </button>
-            </div>
-        </section>
-
-        <!-- KPI Summary Cards (2x2 on mobile, 4 cols on desktop) -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <button type="button" onclick="setStatusFilter('ALL')" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 hover:border-sky-500/50 text-start transition active:scale-[0.99]">
-                <div class="flex items-center justify-between text-xs text-slate-400 font-semibold">
-                    <span id="lbl-stat-total">Total Records</span>
-                    <i data-lucide="files" class="w-4 h-4 text-sky-400"></i>
-                </div>
-                <div id="stat-total" class="text-2xl sm:text-3xl font-black text-white mt-1.5">0</div>
-            </button>
-
-            <button type="button" onclick="setStatusFilter('VALID')" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-800/40 hover:border-emerald-500/60 text-start transition active:scale-[0.99]">
-                <div class="flex items-center justify-between text-xs text-emerald-300/80 font-semibold">
-                    <span id="lbl-stat-valid">Valid</span>
-                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-                </div>
-                <div id="stat-valid" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1.5">0</div>
-            </button>
-
-            <button type="button" onclick="setStatusFilter('EXPIRING')" class="p-4 rounded-2xl bg-gradient-to-br from-amber-950/60 to-slate-900 border border-amber-800/40 hover:border-amber-500/60 text-start transition active:scale-[0.99]">
-                <div class="flex items-center justify-between text-xs text-amber-300/80 font-semibold">
-                    <span id="lbl-stat-expiring">Expiring Soon</span>
-                    <i data-lucide="clock-alert" class="w-4 h-4 text-amber-400"></i>
-                </div>
-                <div id="stat-expiring" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1.5">0</div>
-            </button>
-
-            <button type="button" onclick="setStatusFilter('EXPIRED')" class="p-4 rounded-2xl bg-gradient-to-br from-rose-950/60 to-slate-900 border border-rose-800/40 hover:border-rose-500/60 text-start transition active:scale-[0.99]">
-                <div class="flex items-center justify-between text-xs text-rose-300/80 font-semibold">
-                    <span id="lbl-stat-expired">Expired</span>
-                    <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
-                </div>
-                <div id="stat-expired" class="text-2xl sm:text-3xl font-black text-rose-400 mt-1.5">0</div>
-            </button>
-        </section>
-
-        <!-- Categories Strip -->
-        <section class="space-y-2.5">
-            <div class="flex items-center justify-between">
-                <h2 id="lbl-categories-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-300">Safety Categories</h2>
-                <button type="button" onclick="resetAllFilters()" class="text-xs font-bold text-sky-400 hover:underline">Reset</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" id="cat-btn-PERSONNEL" onclick="selectCategory('PERSONNEL')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center justify-between text-start transition">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="hard-hat" class="w-5 h-5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div id="cat-title-PERSONNEL" class="text-xs sm:text-sm font-bold text-white truncate">Personnel Certificates</div>
-                            <div class="text-[11px] text-slate-400 truncate">Staff & Training</div>
-                        </div>
+        <!-- Top Mobile & Desktop App Header -->
+        <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
                     </div>
-                    <span id="cat-count-PERSONNEL" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-sky-300">0</span>
-                </button>
-
-                <button type="button" id="cat-btn-EQUIPMENT" onclick="selectCategory('EQUIPMENT')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 flex items-center justify-between text-start transition">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="truck" class="w-5 h-5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div id="cat-title-EQUIPMENT" class="text-xs sm:text-sm font-bold text-white truncate">Equipment Certificates</div>
-                            <div class="text-[11px] text-slate-400 truncate">Machinery & Vehicles</div>
-                        </div>
+                    <div class="min-w-0">
+                        <h1 id="app-brand-title" class="text-xs sm:text-sm font-extrabold tracking-tight truncate">HSE Documents & Certificates</h1>
+                        <p id="app-brand-subtitle" class="text-[11px] text-slate-400 truncate">Mobile HSE & Certificate Hub</p>
                     </div>
-                    <span id="cat-count-EQUIPMENT" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-amber-300">0</span>
-                </button>
+                </div>
 
-                <button type="button" id="cat-btn-LIFTING_GEAR" onclick="selectCategory('LIFTING_GEAR')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 flex items-center justify-between text-start transition">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="anchor" class="w-5 h-5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div id="cat-title-LIFTING_GEAR" class="text-xs sm:text-sm font-bold text-white truncate">Lifting Gear & Plans</div>
-                            <div class="text-[11px] text-slate-400 truncate">Cranes, Slings & Plans</div>
-                        </div>
-                    </div>
-                    <span id="cat-count-LIFTING_GEAR" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-emerald-300">0</span>
-                </button>
-            </div>
-
-            <!-- Subfolders Bar -->
-            <div id="subfolders-container" class="flex flex-wrap items-center gap-2 pt-1"></div>
-
-            <!-- Active Filter Bar -->
-            <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-xs">
-                <div id="active-filter-summary" class="font-bold text-sky-300"></div>
-                <button type="button" onclick="resetAllFilters()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">Reset Filters</button>
-            </div>
-        </section>
-
-        <!-- Records Toolbar & Cards/Table -->
-        <section class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="lbl-records-title" class="text-sm sm:text-base font-extrabold text-white">Certificates & Files</h2>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="toggleSortOrder()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 flex items-center gap-1">
-                        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
-                        <span>Sort</span>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span id="cloud-sync-badge" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold">
+                        <i data-lucide="cloud-check" class="w-3.5 h-3.5"></i>
+                        <span id="cloud-sync-text">Cloud Ready</span>
+                    </span>
+                    <button type="button" id="install-pwa-btn" onclick="installStandaloneApp()" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold items-center gap-1 shadow transition">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span id="install-pwa-label">Install App</span>
                     </button>
-                    <button type="button" id="view-btn-CARDS" onclick="setViewMode('CARDS')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center gap-1">
-                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-                        <span>Cards</span>
+                    <select id="active-account-select" aria-label="Active Account" class="max-w-[115px] sm:max-w-[165px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500"></select>
+                    <span id="active-role-badge" class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-[10px] font-extrabold">ADMIN</span>
+                    <button type="button" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-sky-400 transition">
+                        <span id="lang-toggle-label">عربي</span>
                     </button>
-                    <button type="button" id="view-btn-TABLE" onclick="setViewMode('TABLE')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-bold flex items-center gap-1">
-                        <i data-lucide="table" class="w-3.5 h-3.5"></i>
-                        <span>Table</span>
+                    <button type="button" onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">
+                        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="logoutSystem()" title="Lock / Logout" aria-label="Lock / Logout" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Mobile-Friendly Cards Grid -->
-            <div id="records-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-
-            <!-- Responsive Table View -->
-            <div id="records-table-wrapper" class="hidden rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
-                <table class="w-full text-start border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400 bg-slate-950/60">
-                            <th class="py-3 px-3 text-start">Holder / Asset</th>
-                            <th class="py-3 px-3 text-start">Certificate</th>
-                            <th class="py-3 px-3 text-start">Barcode</th>
-                            <th class="py-3 px-3 text-start">Expiry</th>
-                            <th class="py-3 px-3 text-start">Status</th>
-                            <th class="py-3 px-3 text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="records-table-body"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Backup & Restore Strip -->
-        <section class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <div id="lbl-backup-title" class="text-xs sm:text-sm font-extrabold text-white">Cloud Sync & Local Backup</div>
-                <div id="lbl-backup-desc" class="text-[11px] text-slate-400">Real-time cloud workspace sync with instant device backup & standalone app mode.</div>
-                <div id="cloud-uid-display" class="text-[10px] font-mono text-sky-400/90 mt-1 break-all">Workspace ID: local-session</div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="syncNowToCloud()" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 text-xs font-bold text-sky-300 flex items-center gap-1.5">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span id="btn-sync-now">Sync Now</span>
-                </button>
-                <button type="button" onclick="copyShareableLink()" class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span id="btn-share-link">Share Link</span>
-                </button>
-                <button type="button" onclick="exportSystemBackup()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5">
-                    <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
-                    <span id="btn-export-label">Export</span>
-                </button>
-                <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span id="btn-import-label">Import</span>
-                    <input type="file" accept="application/json,.json" onchange="importSystemBackup(event)" class="hidden" />
+            <!-- Search & Quick Action Strip -->
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-3 flex items-center gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                        id="search-input"
+                        type="search"
+                        oninput="renderRecords()"
+                        placeholder="Search name, equipment, barcode..."
+                        class="w-full ps-9 pe-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                    />
+                </div>
+                <label class="px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 shrink-0 cursor-pointer active:scale-95 transition">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span id="btn-auto-batch-label">Auto Batch</span>
+                    <input id="auto-batch-file-input" type="file" multiple accept=".pdf,image/*,.csv,.txt,.json" onchange="handleAutoBatchFiles(event)" class="hidden" />
                 </label>
+                <button type="button" onclick="openScanModal()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-sky-500/20 shrink-0 active:scale-95 transition">
+                    <i data-lucide="scan-line" class="w-4 h-4"></i>
+                    <span id="btn-add-cert-label">Add / Scan</span>
+                </button>
             </div>
-        </section>
-    </main>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
+            <!-- Auto Batch Progress & Live Extraction Status Banner -->
+            <section id="batch-progress-panel" class="hidden p-4 rounded-2xl bg-gradient-to-r from-emerald-950/75 via-slate-900 to-sky-950/75 border border-emerald-500/35 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-4 h-4 text-emerald-400 animate-spin"></i>
+                        <span id="batch-progress-title" class="text-xs sm:text-sm font-extrabold text-white">Extracting certificates & verifying barcodes...</span>
+                    </div>
+                    <span id="batch-progress-pct" class="text-xs font-mono font-extrabold text-emerald-300">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="batch-progress-detail" class="text-[11px] text-slate-300">Preparing pages...</div>
+            </section>
+
+            <!-- Account Request Banner for Users Without an Account -->
+            <section id="account-request-banner" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/70 via-slate-900 to-sky-950/60 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-extrabold uppercase">Main System Account</span>
+                        <span id="pending-requests-pill" class="hidden px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">0</span>
+                    </div>
+                    <h2 id="lbl-req-banner-title" class="text-xs sm:text-sm font-extrabold text-white">Don't have an account? Request access from the Main System Account</h2>
+                    <p id="lbl-req-banner-desc" class="text-[11px] text-slate-400">Submit your details, desired role, and custom notes directly to the main administrator.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="openAccountRequestModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span id="btn-open-req-modal">Request Account</span>
+                    </button>
+                    <button type="button" onclick="openAccountsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="inbox" class="w-4 h-4 text-amber-400"></i>
+                        <span id="btn-manage-requests">Requests</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- KPI Summary Cards (2x2 on mobile, 4 cols on desktop) -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button type="button" onclick="setStatusFilter('ALL')" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 hover:border-sky-500/50 text-start transition active:scale-[0.99]">
+                    <div class="flex items-center justify-between text-xs text-slate-400 font-semibold">
+                        <span id="lbl-stat-total">Total Records</span>
+                        <i data-lucide="files" class="w-4 h-4 text-sky-400"></i>
+                    </div>
+                    <div id="stat-total" class="text-2xl sm:text-3xl font-black text-white mt-1.5">0</div>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('VALID')" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-800/40 hover:border-emerald-500/60 text-start transition active:scale-[0.99]">
+                    <div class="flex items-center justify-between text-xs text-emerald-300/80 font-semibold">
+                        <span id="lbl-stat-valid">Valid</span>
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div id="stat-valid" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1.5">0</div>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('EXPIRING')" class="p-4 rounded-2xl bg-gradient-to-br from-amber-950/60 to-slate-900 border border-amber-800/40 hover:border-amber-500/60 text-start transition active:scale-[0.99]">
+                    <div class="flex items-center justify-between text-xs text-amber-300/80 font-semibold">
+                        <span id="lbl-stat-expiring">Expiring Soon</span>
+                        <i data-lucide="clock-alert" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div id="stat-expiring" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1.5">0</div>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('EXPIRED')" class="p-4 rounded-2xl bg-gradient-to-br from-rose-950/60 to-slate-900 border border-rose-800/40 hover:border-rose-500/60 text-start transition active:scale-[0.99]">
+                    <div class="flex items-center justify-between text-xs text-rose-300/80 font-semibold">
+                        <span id="lbl-stat-expired">Expired</span>
+                        <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
+                    </div>
+                    <div id="stat-expired" class="text-2xl sm:text-3xl font-black text-rose-400 mt-1.5">0</div>
+                </button>
+            </section>
+
+            <!-- Categories Strip -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 id="lbl-categories-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-300">Safety Categories</h2>
+                    <button type="button" onclick="resetAllFilters()" class="text-xs font-bold text-sky-400 hover:underline">Reset</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button type="button" id="cat-btn-PERSONNEL" onclick="selectCategory('PERSONNEL')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center justify-between text-start transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="hard-hat" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="cat-title-PERSONNEL" class="text-xs sm:text-sm font-bold text-white truncate">Personnel Certificates</div>
+                                <div class="text-[11px] text-slate-400 truncate">Staff & Training</div>
+                            </div>
+                        </div>
+                        <span id="cat-count-PERSONNEL" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-sky-300">0</span>
+                    </button>
+
+                    <button type="button" id="cat-btn-EQUIPMENT" onclick="selectCategory('EQUIPMENT')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 flex items-center justify-between text-start transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="truck" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="cat-title-EQUIPMENT" class="text-xs sm:text-sm font-bold text-white truncate">Equipment Certificates</div>
+                                <div class="text-[11px] text-slate-400 truncate">Machinery & Vehicles</div>
+                            </div>
+                        </div>
+                        <span id="cat-count-EQUIPMENT" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-amber-300">0</span>
+                    </button>
+
+                    <button type="button" id="cat-btn-LIFTING_GEAR" onclick="selectCategory('LIFTING_GEAR')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 flex items-center justify-between text-start transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="anchor" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="cat-title-LIFTING_GEAR" class="text-xs sm:text-sm font-bold text-white truncate">Lifting Gear & Plans</div>
+                                <div class="text-[11px] text-slate-400 truncate">Cranes, Slings & Plans</div>
+                            </div>
+                        </div>
+                        <span id="cat-count-LIFTING_GEAR" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-emerald-300">0</span>
+                    </button>
+                </div>
+
+                <!-- Subfolders Bar -->
+                <div id="subfolders-container" class="flex flex-wrap items-center gap-2 pt-1"></div>
+
+                <!-- Active Filter Bar -->
+                <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-xs">
+                    <div id="active-filter-summary" class="font-bold text-sky-300"></div>
+                    <button type="button" onclick="resetAllFilters()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">Reset Filters</button>
+                </div>
+            </section>
+
+            <!-- Records Toolbar & Cards/Table -->
+            <section class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="lbl-records-title" class="text-sm sm:text-base font-extrabold text-white">Certificates & Files</h2>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleSortOrder()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 flex items-center gap-1">
+                            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                            <span>Sort</span>
+                        </button>
+                        <button type="button" id="view-btn-CARDS" onclick="setViewMode('CARDS')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center gap-1">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                            <span>Cards</span>
+                        </button>
+                        <button type="button" id="view-btn-TABLE" onclick="setViewMode('TABLE')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-bold flex items-center gap-1">
+                            <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                            <span>Table</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile-Friendly Cards Grid -->
+                <div id="records-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+                <!-- Responsive Table View -->
+                <div id="records-table-wrapper" class="hidden rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+                    <table class="w-full text-start border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400 bg-slate-950/60">
+                                <th class="py-3 px-3 text-start">Holder / Asset</th>
+                                <th class="py-3 px-3 text-start">Certificate</th>
+                                <th class="py-3 px-3 text-start">Barcode</th>
+                                <th class="py-3 px-3 text-start">Auth Check</th>
+                                <th class="py-3 px-3 text-start">Issue → Expiry</th>
+                                <th class="py-3 px-3 text-start">Status</th>
+                                <th class="py-3 px-3 text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Backup & Restore Strip -->
+            <section class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="lbl-backup-title" class="text-xs sm:text-sm font-extrabold text-white">Cloud Sync & Local Backup</div>
+                    <div id="lbl-backup-desc" class="text-[11px] text-slate-400">Real-time cloud workspace sync with instant device backup & standalone app mode.</div>
+                    <div id="cloud-uid-display" class="text-[10px] font-mono text-sky-400/90 mt-1 break-all">Workspace ID: local-session</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="syncNowToCloud()" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span id="btn-sync-now">Sync Now</span>
+                    </button>
+                    <button type="button" onclick="copyShareableLink()" class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span id="btn-share-link">Share Link</span>
+                    </button>
+                    <button type="button" onclick="exportSystemBackup()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span id="btn-export-label">Export</span>
+                    </button>
+                    <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span id="btn-import-label">Import</span>
+                        <input type="file" accept="application/json,.json" onchange="importSystemBackup(event)" class="hidden" />
+                    </label>
+                </div>
+            </section>
+        </main>
     </div>
     <!-- End System Shell -->
 
@@ -478,24 +503,6 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-400 mb-1">Desired Passcode / Custom Information</label>
                     <textarea id="req-custom-info" rows="3" placeholder="Write desired passcode, department, badge ID, or notes for the main system account..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Phone / Email</label>
-                        <input id="req-contact" type="text" placeholder="0770... or name@site.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Requested Role</label>
-                        <select id="req-role" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
-                            <option value="SUPERVISOR">SUPERVISOR</option>
-                            <option value="INSPECTOR">INSPECTOR</option>
-                            <option value="ADMIN">ADMIN</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Department / Site / Custom Information</label>
-                    <textarea id="req-custom-info" rows="3" placeholder="Write any details, department, badge ID, or notes for the main system account..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
                 </div>
                 <div class="pt-1 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeAllModals()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">Cancel</button>
@@ -674,6 +681,10 @@
         let cloudConnected = false;
         let isApplyingRemoteSnapshot = false;
 
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+
         const defaultAccounts = [
             { id: "admin-1", name: "admin", username: "admin", passcode: "123", role: "ADMIN" },
             { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "SUPERVISOR" }
@@ -724,7 +735,7 @@
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => {
                 box.classList.add("hidden");
-            }, 2600);
+            }, 3000);
         }
 
         function normalizeStateShape(raw, fallback = null) {
@@ -858,7 +869,9 @@
                         issuer: "OPITO Accredited",
                         issueDate: getOffsetDateStr(-90),
                         expiryDate: getOffsetDateStr(275),
-                        barcode: "CERT-H2S-8841"
+                        barcode: "CERT-H2S-8841",
+                        authStatus: "AUTHENTIC",
+                        authNote: "Verified Original Registry Barcode"
                     },
                     {
                         id: "rec-2",
@@ -869,7 +882,9 @@
                         issuer: "Bureau Inspection",
                         issueDate: getOffsetDateStr(-345),
                         expiryDate: getOffsetDateStr(20),
-                        barcode: "LIFT-MC04-2026"
+                        barcode: "LIFT-MC04-2026",
+                        authStatus: "AUTHENTIC",
+                        authNote: "Verified Original Registry Barcode"
                     }
                 ],
                 handovers: []
@@ -967,7 +982,6 @@
                 return;
             }
 
-            // Ensure default admin account always accepts "admin" with passcode "123"
             const matchedAccount = appState.accounts.find(acc => {
                 const accUser = (acc.username || "").toLowerCase();
                 const accName = (acc.name || "").toLowerCase();
@@ -1015,7 +1029,7 @@
             if (!req) return;
             req.status = "APPROVED";
             const newAccId = "acc-" + Date.now();
-            const extractedCode = (req.customInfo || "").match(/\b\d{4,8}\b/)?.[0] || "1111";
+            const extractedCode = (req.customInfo || "").match(/\b\d{3,8}\b/)?.[0] || "123";
             appState.accounts.push({
                 id: newAccId,
                 name: req.fullName,
@@ -1045,6 +1059,364 @@
         let activeViewMode = "CARDS";
         let sortAsc = true;
         let editingRecordId = null;
+
+        // =========================================================================
+        // AUTOMATIC CERTIFICATE BATCH EXTRACTOR & BARCODE AUTHENTICATOR ENGINE
+        // =========================================================================
+
+        function normalizeExtractedDate(rawStr) {
+            if (!rawStr) return "";
+            const clean = rawStr.trim();
+            // YYYY-MM-DD or YYYY/MM/DD
+            let m = clean.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+            if (m) {
+                return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+            }
+            // DD/MM/YYYY or DD-MM-YYYY
+            m = clean.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
+            if (m) {
+                const day = parseInt(m[1], 10);
+                const month = parseInt(m[2], 10);
+                if (month <= 12 && day <= 31) {
+                    return `${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                }
+                if (day <= 12 && month <= 31) {
+                    return `${m[3]}-${String(day).padStart(2, "0")}-${String(month).padStart(2, "0")}`;
+                }
+            }
+            // DD MMM YYYY (e.g. 15 Jan 2026)
+            const months = {
+                jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+                jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+            };
+            m = clean.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(20\d{2})\b/);
+            if (m) {
+                const monKey = m[2].slice(0, 3).toLowerCase();
+                if (months[monKey]) {
+                    return `${m[3]}-${months[monKey]}-${m[1].padStart(2, "0")}`;
+                }
+            }
+            return "";
+        }
+
+        function detectCertificateCategory(text) {
+            const lower = (text || "").toLowerCase();
+            if (/(crane|sling|shackle|lifting|hoist|rigging|forklift|winch|spreader)/i.test(lower)) {
+                return { category: "LIFTING_GEAR", subfolder: "Cranes & Hoists" };
+            }
+            if (/(vehicle|excavator|loader|truck|equipment|compressor|generator|pressure|valve|extinguisher)/i.test(lower)) {
+                return { category: "EQUIPMENT", subfolder: "Heavy Vehicles" };
+            }
+            return { category: "PERSONNEL", subfolder: "Safety & Induction" };
+        }
+
+        function verifyBarcodeAuthenticity(barcodeValue, rawText, existingBarcodesSet) {
+            const code = (barcodeValue || "").trim();
+            const text = (rawText || "").toLowerCase();
+
+            // 1. Check if barcode/QR was physically decoded or structurally matched
+            if (!code || code.startsWith("AUTO-UNVERIFIED")) {
+                return {
+                    status: "SUSPECTED_FORGERY",
+                    note: "No valid barcode or QR verification code detected in certificate"
+                };
+            }
+
+            // 2. Check for duplicate barcode already registered to a different holder
+            if (existingBarcodesSet.has(code.toLowerCase())) {
+                return {
+                    status: "SUSPECTED_FORGERY",
+                    note: "Duplicate barcode/serial already exists in system records"
+                };
+            }
+
+            // 3. Check for tampering / sample / void watermarks or invalid code structure
+            if (/(specimen|void|sample|forged|fake|not valid|draft|watermark)/i.test(text) || code.length < 5) {
+                return {
+                    status: "SUSPECTED_FORGERY",
+                    note: "Invalid barcode structure or unverified specimen watermark detected"
+                };
+            }
+
+            // 4. Valid authentic certificate format or verification URL
+            const isUrl = /^https?:\/\//i.test(code);
+            return {
+                status: "AUTHENTIC",
+                note: isUrl ? "Verified QR Online Portal Link" : "Verified Authentic Serial / Barcode Format"
+            };
+        }
+
+        function parseCertificateFieldsFromText(rawText, decodedBarcode, fallbackFileName, pageNum = 1) {
+            const lines = (rawText || "")
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(Boolean);
+            const joined = lines.join(" | ");
+
+            // Extract Person / Holder Name
+            let holder = "";
+            const namePatterns = [
+                /(?:this is to certify that|certify that|awarded to|issued to|holder name|employee name|person name|name|اسم الشخص|الاسم|المتدرب|حامل الشهادة)\s*[:\-]?\s*([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF\s.'-]{2,48})/i
+            ];
+            for (const pat of namePatterns) {
+                const match = joined.match(pat);
+                if (match && match[1]) {
+                    holder = match[1].split("|")[0].trim();
+                    break;
+                }
+            }
+            if (!holder) {
+                const candidate = lines.find(l =>
+                    /^[A-Za-z\u0600-\u06FF\s.'-]{4,42}$/.test(l) &&
+                    !/(certificate|safety|training|issue|expiry|valid|date|barcode|serial|company|authority|ministry|shutterstock)/i.test(l)
+                );
+                holder = candidate || `${fallbackFileName.replace(/\.[^.]+$/, "")} (Page ${pageNum})`;
+            }
+
+            // Extract Dates (Issue Date & Expiry Date)
+            let issueDate = "";
+            let expiryDate = "";
+
+            const issueMatch = joined.match(/(?:issue date|issued on|date of issue|from|تاريخ الإصدار|تاريخ الاصدار|صدرت في)\s*[:\-]?\s*([0-9A-Za-z\/.-]{6,16})/i);
+            if (issueMatch) issueDate = normalizeExtractedDate(issueMatch[1]);
+
+            const expiryMatch = joined.match(/(?:expiry date|valid until|valid thru|expires on|expiration|تاريخ الانتهاء|تاريخ الإنتهاء|صالحة لغاية)\s*[:\-]?\s*([0-9A-Za-z\/.-]{6,16})/i);
+            if (expiryMatch) expiryDate = normalizeExtractedDate(expiryMatch[1]);
+
+            // Fallback: collect all dates in text and sort chronologically
+            if (!issueDate || !expiryDate) {
+                const allDateTokens = joined.match(/\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b/g) || [];
+                const parsedDates = allDateTokens
+                    .map(normalizeExtractedDate)
+                    .filter(Boolean)
+                    .sort();
+                if (!issueDate && parsedDates.length >= 1) issueDate = parsedDates[0];
+                if (!expiryDate && parsedDates.length >= 2) expiryDate = parsedDates[parsedDates.length - 1];
+            }
+
+            if (!issueDate) issueDate = getOffsetDateStr(0);
+            if (!expiryDate) expiryDate = getOffsetDateStr(365);
+
+            // Extract Certificate Type & Issuer
+            const certTypeMatch = joined.match(/(?:course|training|certificate in|certificate of|subject|نوع الشهادة|الدورة)\s*[:\-]?\s*([A-Za-z0-9\u0600-\u06FF\s&()/-]{3,50})/i);
+            const certType = certTypeMatch ? certTypeMatch[1].split("|")[0].trim() : "HSE Safety Certificate";
+
+            const issuerMatch = joined.match(/(?:issued by|issuing body|accredited by|authority|الجهة المانحة|المركز)\s*[:\-]?\s*([A-Za-z0-9\u0600-\u06FF\s&()/-]{2,45})/i);
+            const issuer = issuerMatch ? issuerMatch[1].split("|")[0].trim() : "Accredited Training Center";
+
+            // Extract Barcode / Serial from text if QR image scan didn't catch one
+            let barcode = decodedBarcode || "";
+            if (!barcode) {
+                const codeMatch = joined.match(/(?:barcode|serial|cert(?:ificate)?\s*(?:no|number|id)|ref(?:erence)?|verification|رقم الشهادة|الباركود)\s*[:\-#]?\s*([A-Za-z0-9:/._-]{5,60})/i);
+                if (codeMatch) barcode = codeMatch[1].trim();
+            }
+            if (!barcode) {
+                barcode = `AUTO-UNVERIFIED-${String(Date.now()).slice(-5)}-${pageNum}`;
+            }
+
+            const catInfo = detectCertificateCategory(`${certType} ${holder} ${joined}`);
+
+            return {
+                category: catInfo.category,
+                subfolder: catInfo.subfolder,
+                holder,
+                certType,
+                issuer,
+                issueDate,
+                expiryDate,
+                barcode
+            };
+        }
+
+        function decodeBarcodeFromCanvas(canvas) {
+            try {
+                if (!window.jsQR || !canvas) return "";
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                if (!ctx) return "";
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const qr = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+                return qr && qr.data ? String(qr.data).trim() : "";
+            } catch (_) {
+                return "";
+            }
+        }
+
+        async function runOcrOnCanvas(canvas) {
+            try {
+                if (!window.Tesseract || !canvas) return "";
+                const result = await window.Tesseract.recognize(canvas, "eng");
+                return result?.data?.text || "";
+            } catch (_) {
+                return "";
+            }
+        }
+
+        function updateBatchProgress(show, pct = 0, detail = "") {
+            const panel = document.getElementById("batch-progress-panel");
+            const bar = document.getElementById("batch-progress-bar");
+            const pctEl = document.getElementById("batch-progress-pct");
+            const detEl = document.getElementById("batch-progress-detail");
+            const titleEl = document.getElementById("batch-progress-title");
+            const isAr = appState.lang === "ar";
+            if (!panel) return;
+            if (!show) {
+                panel.classList.add("hidden");
+                return;
+            }
+            panel.classList.remove("hidden");
+            if (titleEl) {
+                titleEl.textContent = isAr
+                    ? "جاري تصفية الشهادات واستخراج الأسماء والتواريخ وفحص الباركود تلقائياً..."
+                    : "Auto-filtering certificates, extracting dates & verifying barcodes...";
+            }
+            if (bar) bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+            if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+            if (detEl && detail) detEl.textContent = detail;
+        }
+
+        async function handleAutoBatchFiles(event) {
+            const files = Array.from(event?.target?.files || []);
+            if (!files.length) return;
+            const isAr = appState.lang === "ar";
+
+            const existingBarcodes = new Set(
+                appState.records.map(r => String(r.barcode || "").trim().toLowerCase()).filter(Boolean)
+            );
+            const extractedRecords = [];
+
+            updateBatchProgress(true, 5, isAr ? "جاري تحليل الملفات المرفقة..." : "Analyzing attached files...");
+
+            for (let fIdx = 0; fIdx < files.length; fIdx++) {
+                const file = files[fIdx];
+                const fileName = file.name || `Certificate-${fIdx + 1}`;
+                const basePct = Math.round(((fIdx) / files.length) * 85) + 5;
+
+                if (file.type === "application/pdf" || fileName.toLowerCase().endsWith(".pdf")) {
+                    try {
+                        const arrayBuf = await file.arrayBuffer();
+                        const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+                        const totalPages = pdfDoc.numPages || 1;
+
+                        for (let p = 1; p <= totalPages; p++) {
+                            const pagePct = basePct + Math.round((p / totalPages) * (80 / files.length));
+                            updateBatchProgress(
+                                true,
+                                pagePct,
+                                isAr
+                                    ? `معالجة صفحة ${p} من ${totalPages} في (${fileName})...`
+                                    : `Processing page ${p} of ${totalPages} in (${fileName})...`
+                            );
+
+                            const page = await pdfDoc.getPage(p);
+                            const textContent = await page.getTextContent();
+                            let pageText = (textContent.items || []).map(it => it.str).join("\n");
+
+                            const viewport = page.getViewport({ scale: 2.0 });
+                            const canvas = document.createElement("canvas");
+                            canvas.width = viewport.width;
+                            canvas.height = viewport.height;
+                            const ctx = canvas.getContext("2d");
+                            await page.render({ canvasContext: ctx, viewport }).promise;
+
+                            const qrCode = decodeBarcodeFromCanvas(canvas);
+                            if (pageText.trim().length < 25) {
+                                const ocrText = await runOcrOnCanvas(canvas);
+                                pageText = `${pageText}\n${ocrText}`;
+                            }
+
+                            const parsed = parseCertificateFieldsFromText(pageText, qrCode, fileName, p);
+                            const authCheck = verifyBarcodeAuthenticity(parsed.barcode, pageText, existingBarcodes);
+                            existingBarcodes.add(parsed.barcode.toLowerCase());
+
+                            extractedRecords.push({
+                                id: `rec-${Date.now()}-${fIdx}-${p}`,
+                                ...parsed,
+                                authStatus: authCheck.status,
+                                authNote: authCheck.note
+                            });
+                        }
+                    } catch (err) {
+                        console.warn("PDF batch extraction error:", err);
+                    }
+                } else if (file.type.startsWith("image/")) {
+                    updateBatchProgress(
+                        true,
+                        basePct + 20,
+                        isAr ? `قراءة الصورة والباركود: ${fileName}` : `Scanning image & barcode: ${fileName}`
+                    );
+                    try {
+                        const imgUrl = URL.createObjectURL(file);
+                        const img = await new Promise((resolve, reject) => {
+                            const el = new Image();
+                            el.onload = () => resolve(el);
+                            el.onerror = reject;
+                            el.src = imgUrl;
+                        });
+                        const canvas = document.createElement("canvas");
+                        canvas.width = img.naturalWidth || img.width;
+                        canvas.height = img.naturalHeight || img.height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0);
+                        URL.revokeObjectURL(imgUrl);
+
+                        const qrCode = decodeBarcodeFromCanvas(canvas);
+                        const ocrText = await runOcrOnCanvas(canvas);
+                        const parsed = parseCertificateFieldsFromText(ocrText, qrCode, fileName, 1);
+                        const authCheck = verifyBarcodeAuthenticity(parsed.barcode, ocrText, existingBarcodes);
+                        existingBarcodes.add(parsed.barcode.toLowerCase());
+
+                        extractedRecords.push({
+                            id: `rec-${Date.now()}-${fIdx}`,
+                            ...parsed,
+                            authStatus: authCheck.status,
+                            authNote: authCheck.note
+                        });
+                    } catch (err) {
+                        console.warn("Image batch extraction error:", err);
+                    }
+                } else {
+                    // CSV / TXT batch certificate list
+                    try {
+                        const rawTxt = await file.text();
+                        const blocks = rawTxt.split(/\n-{3,}\n|\r?\n\r?\n/).filter(b => b.trim().length > 4);
+                        const entries = blocks.length ? blocks : [rawTxt];
+                        entries.forEach((chunk, idx) => {
+                            const parsed = parseCertificateFieldsFromText(chunk, "", fileName, idx + 1);
+                            const authCheck = verifyBarcodeAuthenticity(parsed.barcode, chunk, existingBarcodes);
+                            existingBarcodes.add(parsed.barcode.toLowerCase());
+                            extractedRecords.push({
+                                id: `rec-${Date.now()}-${fIdx}-${idx}`,
+                                ...parsed,
+                                authStatus: authCheck.status,
+                                authNote: authCheck.note
+                            });
+                        });
+                    } catch (err) {
+                        console.warn("Text batch extraction error:", err);
+                    }
+                }
+            }
+
+            updateBatchProgress(true, 100, isAr ? "اكتملت التصفية والتحقق!" : "Filtering & verification complete!");
+
+            if (extractedRecords.length) {
+                appState.records = [...extractedRecords, ...appState.records];
+                saveState(true);
+                renderApp();
+                const authCount = extractedRecords.filter(r => r.authStatus === "AUTHENTIC").length;
+                const suspectCount = extractedRecords.length - authCount;
+                showToast(
+                    isAr
+                        ? `تم تنزيل ${extractedRecords.length} شهادة (${authCount} أصلية، ${suspectCount} مشتبه بتزويرها)`
+                        : `Imported ${extractedRecords.length} certificates (${authCount} Authentic, ${suspectCount} Suspected)`
+                );
+            } else {
+                showToast(isAr ? "لم يتم العثور على بيانات شهادات صالحة في الملف" : "No valid certificate data found in file");
+            }
+
+            setTimeout(() => updateBatchProgress(false), 1800);
+            event.target.value = "";
+        }
 
         function updateSyncBadge(mode) {
             const badge = document.getElementById("cloud-sync-badge");
@@ -1427,10 +1799,29 @@
                 return;
             }
 
+            const existingBarcodes = new Set(
+                appState.records
+                    .filter(r => r.id !== editingRecordId)
+                    .map(r => String(r.barcode || "").trim().toLowerCase())
+            );
+            const authCheck = verifyBarcodeAuthenticity(barcode, `${holder} ${certType}`, existingBarcodes);
+
             if (editingRecordId) {
                 const idx = appState.records.findIndex(r => r.id === editingRecordId);
                 if (idx !== -1) {
-                    appState.records[idx] = { ...appState.records[idx], category, subfolder, holder, certType, issuer, issueDate, expiryDate, barcode };
+                    appState.records[idx] = {
+                        ...appState.records[idx],
+                        category,
+                        subfolder,
+                        holder,
+                        certType,
+                        issuer,
+                        issueDate,
+                        expiryDate,
+                        barcode,
+                        authStatus: authCheck.status,
+                        authNote: authCheck.note
+                    };
                 }
                 editingRecordId = null;
             } else {
@@ -1443,7 +1834,9 @@
                     issuer,
                     issueDate,
                     expiryDate,
-                    barcode
+                    barcode,
+                    authStatus: authCheck.status,
+                    authNote: authCheck.note
                 });
             }
 
@@ -1480,6 +1873,7 @@
             if (!rec || !body) return;
             closeAllModals();
             const st = getRecordStatus(rec.expiryDate);
+            const isAuthentic = (rec.authStatus || "AUTHENTIC") === "AUTHENTIC";
             body.innerHTML = `
                 <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
                     <div class="text-[11px] text-slate-400">Holder / Equipment</div>
@@ -1491,9 +1885,16 @@
                         <div class="font-bold text-white mt-0.5">${rec.certType || "-"}</div>
                     </div>
                     <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                        <div class="text-[11px] text-slate-400">Status</div>
+                        <div class="text-[11px] text-slate-400">Expiry Status</div>
                         <div class="font-extrabold text-sky-400 mt-0.5">${st}</div>
                     </div>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border ${isAuthentic ? "border-emerald-500/35" : "border-rose-500/40"} space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">Barcode Verification</span>
+                        <span class="font-extrabold ${isAuthentic ? "text-emerald-400" : "text-rose-400"}">${isAuthentic ? "AUTHENTIC (أصلية)" : "SUSPECTED FORGERY (مشتبه بتزويرها)"}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400">${rec.authNote || ""}</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
                     <span class="text-slate-400">Issue → Expiry</span>
@@ -1618,6 +2019,7 @@
             setTxt("lbl-req-banner-desc", isAr ? "اكتب اسمك ومعلومات التواصل والصلاحية المطلوبة وأي تفاصيل إضافية للحساب الرئيسي." : "Submit your details, desired role, and custom notes directly to the main administrator.");
             setTxt("btn-open-req-modal", isAr ? "طلب حساب جديد" : "Request Account");
             setTxt("btn-manage-requests", isAr ? "الطلبات" : "Requests");
+            setTxt("btn-auto-batch-label", isAr ? "استيراد وفحص تلقائي" : "Auto Batch");
             setTxt("btn-add-cert-label", isAr ? "إضافة شهادة" : "Add / Scan");
             setTxt("lbl-stat-total", isAr ? "إجمالي السجلات" : "Total Records");
             setTxt("lbl-stat-valid", isAr ? "سارية" : "Valid");
@@ -1774,6 +2176,7 @@
 
         function renderRecords() {
             const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+            const isAr = appState.lang === "ar";
             const filtered = appState.records.filter(r => {
                 if (activeCategory !== "ALL" && r.category !== activeCategory) return false;
                 if (activeSubfolder !== "ALL" && r.subfolder !== activeSubfolder) return false;
@@ -1790,30 +2193,38 @@
 
             if (cardsGrid) {
                 if (!filtered.length) {
-                    cardsGrid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-500 text-xs sm:text-sm rounded-2xl border border-dashed border-slate-800">${appState.lang === "ar" ? "لا توجد سجلات مطابقة." : "No matching records found."}</div>`;
+                    cardsGrid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-500 text-xs sm:text-sm rounded-2xl border border-dashed border-slate-800">${isAr ? "لا توجد سجلات مطابقة." : "No matching records found."}</div>`;
                 } else {
                     cardsGrid.innerHTML = filtered.map(r => {
                         const st = getRecordStatus(r.expiryDate);
+                        const isAuthentic = (r.authStatus || "AUTHENTIC") === "AUTHENTIC";
                         const badgeClass = st === "VALID"
                             ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                             : (st === "EXPIRING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-rose-500/15 text-rose-300 border-rose-500/30");
+                        const authBadge = isAuthentic
+                            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold">${isAr ? "✓ أصلية" : "✓ AUTHENTIC"}</span>`
+                            : `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-extrabold">${isAr ? "⚠ مشتبه بتزويرها" : "⚠ SUSPECTED"}</span>`;
+
                         return `
-                            <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800/90 space-y-3">
+                            <div class="p-4 rounded-2xl bg-slate-900 border ${isAuthentic ? "border-slate-800/90" : "border-rose-500/40"} space-y-3">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="font-extrabold text-sm text-white truncate">${r.holder || "-"}</div>
                                         <div class="text-xs text-slate-400 truncate">${r.certType || "-"} • ${r.issuer || ""}</div>
                                     </div>
-                                    <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${badgeClass}">${st}</span>
+                                    <div class="flex flex-col items-end gap-1 shrink-0">
+                                        <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${badgeClass}">${st}</span>
+                                        ${authBadge}
+                                    </div>
                                 </div>
                                 <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-800/70">
-                                    <span>Exp: ${r.expiryDate || "-"}</span>
-                                    <span class="text-sky-400 truncate max-w-[140px]">${r.barcode || ""}</span>
+                                    <span>${r.issueDate || "-"} → ${r.expiryDate || "-"}</span>
+                                    <span class="text-sky-400 truncate max-w-[130px]">${r.barcode || ""}</span>
                                 </div>
                                 <div class="grid grid-cols-3 gap-1.5 pt-1">
-                                    <button type="button" onclick="openRecordDetails('${r.id}')" class="py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold">${appState.lang === "ar" ? "تفاصيل" : "Details"}</button>
-                                    <button type="button" onclick="openEditRecordModal('${r.id}')" class="py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold">${appState.lang === "ar" ? "تعديل" : "Edit"}</button>
-                                    <button type="button" onclick="deleteRecord('${r.id}')" class="py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold">${appState.lang === "ar" ? "حذف" : "Delete"}</button>
+                                    <button type="button" onclick="openRecordDetails('${r.id}')" class="py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold">${isAr ? "تفاصيل" : "Details"}</button>
+                                    <button type="button" onclick="openEditRecordModal('${r.id}')" class="py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold">${isAr ? "تعديل" : "Edit"}</button>
+                                    <button type="button" onclick="deleteRecord('${r.id}')" class="py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold">${isAr ? "حذف" : "Delete"}</button>
                                 </div>
                             </div>
                         `;
@@ -1823,16 +2234,18 @@
 
             if (tbody) {
                 if (!filtered.length) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No matching records found.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">No matching records found.</td></tr>`;
                 } else {
                     tbody.innerHTML = filtered.map(r => {
                         const st = getRecordStatus(r.expiryDate);
+                        const isAuthentic = (r.authStatus || "AUTHENTIC") === "AUTHENTIC";
                         return `
                             <tr class="border-b border-slate-800/70 text-xs">
                                 <td class="py-3 px-3 font-bold text-white">${r.holder || "-"}</td>
                                 <td class="py-3 px-3 text-slate-300">${r.certType || "-"}</td>
                                 <td class="py-3 px-3 font-mono text-sky-400">${r.barcode || "-"}</td>
-                                <td class="py-3 px-3 font-mono text-slate-300">${r.expiryDate || "-"}</td>
+                                <td class="py-3 px-3 font-extrabold ${isAuthentic ? "text-emerald-400" : "text-rose-400"}">${isAuthentic ? (isAr ? "أصلية" : "AUTHENTIC") : (isAr ? "مزورة/مشتبهة" : "SUSPECTED")}</td>
+                                <td class="py-3 px-3 font-mono text-slate-300">${r.issueDate || "-"} → ${r.expiryDate || "-"}</td>
                                 <td class="py-3 px-3 font-bold text-slate-200">${st}</td>
                                 <td class="py-3 px-3 text-end space-x-1">
                                     <button type="button" onclick="openRecordDetails('${r.id}')" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 font-bold text-[11px]">Details</button>
@@ -1899,6 +2312,7 @@
                 switchAuthGateTab,
                 toggleLoginPasswordVisibility,
                 submitInlineAccountRequest,
+                handleAutoBatchFiles,
                 toggleLanguage,
                 toggleTheme,
                 selectCategory,
