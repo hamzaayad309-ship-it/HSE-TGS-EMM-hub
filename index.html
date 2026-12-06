@@ -668,41 +668,41 @@
         };
     </script>
 
-    <script>
-        const STORAGE_KEY = "hse_safety_hub_state_v1";
-        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
-        let deferredInstallPrompt = null;
-        let auth = null;
-        let db = null;
-        let currentUser = null;
-        let cloudDocRef = null;
-        let cloudConnected = false;
-        let isApplyingRemoteSnapshot = false;
-
-        if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        function cleanExtractedHolderName(rawName) {
+            if (!rawName) return "";
+            let cleaned = rawName.split("|")[0].trim();
+            // Stop before trailing certificate verbs/phrases like "has successfully fulfilled", "has completed", etc.
+            cleaned = cleaned.split(/\b(?:has\s+successfully|has\s+completed|has\s+attended|has\s+passed|successfully\s+completed|successfully\s+fulfilled|successfully|fulfilled|completed|attended|passed|who\s+has|is\s+hereby|قد\s+أتم|بنجاح|اجتاز)\b/i)[0];
+            cleaned = cleaned.replace(/[,;:\-]+$/g, "").replace(/\s{2,}/g, " ").trim();
+            return cleaned;
         }
 
-        const defaultAccounts = [
-            { id: "admin-1", name: "admin", username: "admin", passcode: "123", role: "ADMIN" },
-            { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "HSE" }
-        ];
+        function parseCertificateFieldsFromText(rawText, decodedBarcode, fallbackFileName, pageNum = 1) {
+            const lines = (rawText || "")
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(Boolean);
+            const joined = lines.join(" | ");
 
-        const categoryConfig = {
-            PERSONNEL: {
-                en: "Personnel Certificates",
-                ar: "شهادات الأفراد والتدريب",
-                subfolders: ["Safety & Induction", "Work Permits", "Medical & Fitness"]
-            },
-            EQUIPMENT: {
-                en: "Equipment Certificates",
-                ar: "شهادات المعدات والآليات",
-                subfolders: ["Heavy Vehicles", "Fire & Gas", "Pressure & Tools"]
-            },
-            LIFTING_GEAR: {
-                en: "Lifting Gear & Plans",
-                ar: "معدات وخطط الرفع",
-                subfolders: ["Cranes & Hoists", "Slings & Shackles", "Lifting Plans"]
+            // Extract Person / Holder Name
+            let holder = "";
+            const namePatterns = [
+                /(?:this is to certify that|certify that|awarded to|issued to|holder name|employee name|person name|name|اسم الشخص|الاسم|المتدرب|حامل الشهادة)\s*[:\-]?\s*([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF\s.'-]{2,60})/i,
+                /\b((?:Mr|Mrs|Ms|Miss|Eng|Dr)\.?\s+[A-Za-z][A-Za-z\s.'-]{2,45})/i
+            ];
+            for (const pat of namePatterns) {
+                const match = joined.match(pat);
+                if (match && match[1]) {
+                    holder = cleanExtractedHolderName(match[1]);
+                    if (holder) break;
+                }
+            }
+            if (!holder) {
+                const candidate = lines.find(l =>
+                    /^[A-Za-z\u0600-\u06FF\s.'-]{4,48}$/.test(l) &&
+                    !/(certificate|safety|training|issue|expiry|valid|date|barcode|serial|company|authority|ministry|shutterstock)/i.test(l)
+                );
+                holder = cleanExtractedHolderName(candidate) || `${fallbackFileName.replace(/\.[^.]+$/, "")} (Page ${pageNum})`;
             }
         };
 
