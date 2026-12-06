@@ -161,9 +161,8 @@
                         </div>
                         <div class="tgs-input-box rounded-xl px-2.5 py-2">
                             <select id="inline-req-role" class="w-full bg-transparent text-white text-xs focus:outline-none">
-                                <option value="SUPERVISOR" class="bg-slate-900">SUPERVISOR</option>
-                                <option value="INSPECTOR" class="bg-slate-900">INSPECTOR</option>
-                                <option value="ADMIN" class="bg-slate-900">ADMIN</option>
+                                <option value="HSE" class="bg-slate-900">HSE</option>
+                                <option value="ADMIN" class="bg-slate-900">admin</option>
                             </select>
                         </div>
                     </div>
@@ -494,9 +493,8 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-400 mb-1">Requested Role</label>
                         <select id="req-role" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
-                            <option value="SUPERVISOR">SUPERVISOR</option>
-                            <option value="INSPECTOR">INSPECTOR</option>
-                            <option value="ADMIN">ADMIN</option>
+                            <option value="HSE">HSE</option>
+                            <option value="ADMIN">admin</option>
                         </select>
                     </div>
                 </div>
@@ -687,7 +685,7 @@
 
         const defaultAccounts = [
             { id: "admin-1", name: "admin", username: "admin", passcode: "123", role: "ADMIN" },
-            { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "SUPERVISOR" }
+            { id: "hse-1", name: "HSE", username: "hse", passcode: "123", role: "HSE" }
         ];
 
         const categoryConfig = {
@@ -752,7 +750,14 @@
                 lang: raw?.lang === "ar" ? "ar" : (raw?.lang === "en" ? "en" : base.lang),
                 isAuthenticated: typeof raw?.isAuthenticated === "boolean" ? raw.isAuthenticated : base.isAuthenticated,
                 activeAccountId: typeof raw?.activeAccountId === "string" && raw.activeAccountId ? raw.activeAccountId : base.activeAccountId,
-                accounts: Array.isArray(raw?.accounts) && raw.accounts.length ? raw.accounts : base.accounts,
+                accounts: (() => {
+                    const sourceList = Array.isArray(raw?.accounts) && raw.accounts.length ? raw.accounts : base.accounts;
+                    const cleaned = sourceList.filter(a => {
+                        const r = String(a?.role || "").toUpperCase();
+                        return r !== "SUPERVISOR" && r !== "INSPECTOR";
+                    });
+                    return cleaned.length ? cleaned : [...defaultAccounts];
+                })(),
                 accountRequests: Array.isArray(raw?.accountRequests) ? raw.accountRequests : base.accountRequests,
                 records: Array.isArray(raw?.records) ? raw.records : base.records,
                 handovers: Array.isArray(raw?.handovers) ? raw.handovers : base.handovers
@@ -940,7 +945,7 @@
         function submitInlineAccountRequest() {
             const fullName = (document.getElementById("inline-req-name")?.value || "").trim();
             const contact = (document.getElementById("inline-req-contact")?.value || "").trim();
-            const role = document.getElementById("inline-req-role")?.value || "SUPERVISOR";
+            const role = document.getElementById("inline-req-role")?.value || "HSE";
             const customInfo = (document.getElementById("inline-req-info")?.value || "").trim();
 
             if (!fullName) {
@@ -1035,7 +1040,7 @@
                 name: req.fullName,
                 username: req.fullName.toLowerCase().replace(/\s+/g, "."),
                 passcode: extractedCode,
-                role: req.role || "SUPERVISOR"
+                role: req.role === "ADMIN" ? "ADMIN" : "HSE"
             });
             appState.activeAccountId = newAccId;
             saveState(true);
@@ -1735,7 +1740,7 @@
         function submitAccountRequest() {
             const fullName = (document.getElementById("req-full-name")?.value || "").trim();
             const contact = (document.getElementById("req-contact")?.value || "").trim();
-            const role = document.getElementById("req-role")?.value || "SUPERVISOR";
+            const role = document.getElementById("req-role")?.value || "HSE";
             const customInfo = (document.getElementById("req-custom-info")?.value || "").trim();
 
             if (!fullName) {
@@ -2100,7 +2105,7 @@
                                 <span class="font-extrabold text-white">${r.fullName}</span>
                                 <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${r.status === "APPROVED" ? "bg-emerald-500/20 text-emerald-300" : (r.status === "REJECTED" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300")}">${r.status}</span>
                             </div>
-                            <div class="text-[11px] text-slate-400">${r.contact || "-"} • Role: ${r.role || "SUPERVISOR"}</div>
+                            <div class="text-[11px] text-slate-400">${r.contact || "-"} • Role: ${r.role || "HSE"}</div>
                             ${r.customInfo ? `<p class="text-[11px] text-slate-300 bg-slate-900/80 p-2 rounded-xl border border-slate-800/70">${r.customInfo}</p>` : ""}
                             ${r.status === "PENDING" ? `
                                 <div class="flex items-center justify-end gap-1.5 pt-1">
