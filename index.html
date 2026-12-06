@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HSE Safety Hub" />
+    <link id="dynamic-manifest-link" rel="manifest" href="" />
+    <title>HSE Documents & Certificates System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .safe-bottom {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24 lg:pb-8 selection:bg-sky-500/30 selection:text-sky-200">
+    <!-- Top Mobile & Desktop App Header -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="app-brand-title" class="text-xs sm:text-sm font-extrabold tracking-tight truncate">HSE Documents & Certificates</h1>
+                    <p id="app-brand-subtitle" class="text-[11px] text-slate-400 truncate">Mobile HSE & Certificate Hub</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span id="cloud-sync-badge" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold">
+                    <i data-lucide="cloud-check" class="w-3.5 h-3.5"></i>
+                    <span id="cloud-sync-text">Cloud Ready</span>
+                </span>
+                <button type="button" id="install-pwa-btn" onclick="installStandaloneApp()" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold items-center gap-1 shadow transition">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    <span id="install-pwa-label">Install App</span>
+                </button>
+                <select id="active-account-select" aria-label="Active Account" class="max-w-[125px] sm:max-w-[175px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500"></select>
+                <span id="active-role-badge" class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-[10px] font-extrabold">ADMIN</span>
+                <button type="button" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-sky-400 transition">
+                    <span id="lang-toggle-label">عربي</span>
+                </button>
+                <button type="button" onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">
+                    <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search & Quick Action Strip -->
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-3 flex items-center gap-2">
+            <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                    id="search-input"
+                    type="search"
+                    oninput="renderRecords()"
+                    placeholder="Search name, equipment, barcode..."
+                    class="w-full ps-9 pe-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+            </div>
+            <button type="button" onclick="openScanModal()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-sky-500/20 shrink-0 active:scale-95 transition">
+                <i data-lucide="scan-line" class="w-4 h-4"></i>
+                <span id="btn-add-cert-label">Add / Scan</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
+        <!-- KPI Summary Cards (2x2 on mobile, 4 cols on desktop) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button type="button" onclick="setStatusFilter('ALL')" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 hover:border-sky-500/50 text-start transition active:scale-[0.99]">
+                <div class="flex items-center justify-between text-xs text-slate-400 font-semibold">
+                    <span id="lbl-stat-total">Total Records</span>
+                    <i data-lucide="files" class="w-4 h-4 text-sky-400"></i>
+                </div>
+                <div id="stat-total" class="text-2xl sm:text-3xl font-black text-white mt-1.5">0</div>
+            </button>
+
+            <button type="button" onclick="setStatusFilter('VALID')" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-800/40 hover:border-emerald-500/60 text-start transition active:scale-[0.99]">
+                <div class="flex items-center justify-between text-xs text-emerald-300/80 font-semibold">
+                    <span id="lbl-stat-valid">Valid</span>
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div id="stat-valid" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1.5">0</div>
+            </button>
+
+            <button type="button" onclick="setStatusFilter('EXPIRING')" class="p-4 rounded-2xl bg-gradient-to-br from-amber-950/60 to-slate-900 border border-amber-800/40 hover:border-amber-500/60 text-start transition active:scale-[0.99]">
+                <div class="flex items-center justify-between text-xs text-amber-300/80 font-semibold">
+                    <span id="lbl-stat-expiring">Expiring Soon</span>
+                    <i data-lucide="clock-alert" class="w-4 h-4 text-amber-400"></i>
+                </div>
+                <div id="stat-expiring" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1.5">0</div>
+            </button>
+
+            <button type="button" onclick="setStatusFilter('EXPIRED')" class="p-4 rounded-2xl bg-gradient-to-br from-rose-950/60 to-slate-900 border border-rose-800/40 hover:border-rose-500/60 text-start transition active:scale-[0.99]">
+                <div class="flex items-center justify-between text-xs text-rose-300/80 font-semibold">
+                    <span id="lbl-stat-expired">Expired</span>
+                    <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
+                </div>
+                <div id="stat-expired" class="text-2xl sm:text-3xl font-black text-rose-400 mt-1.5">0</div>
+            </button>
+        </section>
+
+        <!-- Categories Strip -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between">
+                <h2 id="lbl-categories-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-300">Safety Categories</h2>
+                <button type="button" onclick="resetAllFilters()" class="text-xs font-bold text-sky-400 hover:underline">Reset</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button type="button" id="cat-btn-PERSONNEL" onclick="selectCategory('PERSONNEL')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center justify-between text-start transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="hard-hat" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="cat-title-PERSONNEL" class="text-xs sm:text-sm font-bold text-white truncate">Personnel Certificates</div>
+                            <div class="text-[11px] text-slate-400 truncate">Staff & Training</div>
+                        </div>
+                    </div>
+                    <span id="cat-count-PERSONNEL" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-sky-300">0</span>
+                </button>
+
+                <button type="button" id="cat-btn-EQUIPMENT" onclick="selectCategory('EQUIPMENT')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 flex items-center justify-between text-start transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="truck" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="cat-title-EQUIPMENT" class="text-xs sm:text-sm font-bold text-white truncate">Equipment Certificates</div>
+                            <div class="text-[11px] text-slate-400 truncate">Machinery & Vehicles</div>
+                        </div>
+                    </div>
+                    <span id="cat-count-EQUIPMENT" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-amber-300">0</span>
+                </button>
+
+                <button type="button" id="cat-btn-LIFTING_GEAR" onclick="selectCategory('LIFTING_GEAR')" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 flex items-center justify-between text-start transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="anchor" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="cat-title-LIFTING_GEAR" class="text-xs sm:text-sm font-bold text-white truncate">Lifting Gear & Plans</div>
+                            <div class="text-[11px] text-slate-400 truncate">Cranes, Slings & Plans</div>
+                        </div>
+                    </div>
+                    <span id="cat-count-LIFTING_GEAR" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs font-extrabold text-emerald-300">0</span>
+                </button>
+            </div>
+
+            <!-- Subfolders Bar -->
+            <div id="subfolders-container" class="flex flex-wrap items-center gap-2 pt-1"></div>
+
+            <!-- Active Filter Bar -->
+            <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-xs">
+                <div id="active-filter-summary" class="font-bold text-sky-300"></div>
+                <button type="button" onclick="resetAllFilters()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">Reset Filters</button>
+            </div>
+        </section>
+
+        <!-- Records Toolbar & Cards/Table -->
+        <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="lbl-records-title" class="text-sm sm:text-base font-extrabold text-white">Certificates & Files</h2>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleSortOrder()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 flex items-center gap-1">
+                        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                        <span>Sort</span>
+                    </button>
+                    <button type="button" id="view-btn-CARDS" onclick="setViewMode('CARDS')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                        <span>Cards</span>
+                    </button>
+                    <button type="button" id="view-btn-TABLE" onclick="setViewMode('TABLE')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                        <span>Table</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile-Friendly Cards Grid -->
+            <div id="records-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+            <!-- Responsive Table View -->
+            <div id="records-table-wrapper" class="hidden rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
+                <table class="w-full text-start border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400 bg-slate-950/60">
+                            <th class="py-3 px-3 text-start">Holder / Asset</th>
+                            <th class="py-3 px-3 text-start">Certificate</th>
+                            <th class="py-3 px-3 text-start">Barcode</th>
+                            <th class="py-3 px-3 text-start">Expiry</th>
+                            <th class="py-3 px-3 text-start">Status</th>
+                            <th class="py-3 px-3 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Backup & Restore Strip -->
+        <section class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div id="lbl-backup-title" class="text-xs sm:text-sm font-extrabold text-white">Cloud Sync & Local Backup</div>
+                <div id="lbl-backup-desc" class="text-[11px] text-slate-400">Real-time cloud workspace sync with instant device backup & standalone app mode.</div>
+                <div id="cloud-uid-display" class="text-[10px] font-mono text-sky-400/90 mt-1 break-all">Workspace ID: local-session</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="syncNowToCloud()" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span id="btn-sync-now">Sync Now</span>
+                </button>
+                <button type="button" onclick="copyShareableLink()" class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <span id="btn-share-link">Share Link</span>
+                </button>
+                <button type="button" onclick="exportSystemBackup()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span id="btn-export-label">Export</span>
+                </button>
+                <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span id="btn-import-label">Import</span>
+                    <input type="file" accept="application/json,.json" onchange="importSystemBackup(event)" class="hidden" />
+                </label>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Navigation Bar for Mobile App Experience -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom lg:hidden">
+        <div class="max-w-md mx-auto grid grid-cols-4 px-2 pt-1.5">
+            <button type="button" onclick="resetAllFilters()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-400 text-[11px] font-bold gap-0.5">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span>Home</span>
+            </button>
+            <button type="button" onclick="openScanModal()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-300 hover:text-white text-[11px] font-bold gap-0.5">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400"></i>
+                <span>New Cert</span>
+            </button>
+            <button type="button" onclick="openHandoverModal()" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-300 hover:text-white text-[11px] font-bold gap-0.5">
+                <i data-lucide="arrow-left-right" class="w-4 h-4 text-amber-400"></i>
+                <span>Handover</span>
+                <span id="handover-pending-badge" class="hidden absolute top-1 end-5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">0</span>
+            </button>
+            <button type="button" onclick="openAccountsModal()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-300 hover:text-white text-[11px] font-bold gap-0.5">
+                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                <span>Accounts</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Add / Edit Certificate Modal -->
+    <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-lg shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Certificate / Document Entry</h3>
+                <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[82vh] overflow-y-auto text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Category</label>
+                        <select id="form-category" onchange="updateFormSubfolders()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <option value="PERSONNEL">Personnel Certificates</option>
+                            <option value="EQUIPMENT">Equipment Certificates</option>
+                            <option value="LIFTING_PLANS">Lifting Gear & Plans</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Subfolder</label>
+                        <select id="form-subfolder" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Holder Name / Equipment ID</label>
+                    <input id="form-holder" type="text" placeholder="e.g. Ali Hassan / Crane #CR-02" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Certificate Type</label>
+                        <input id="form-cert-type" type="text" placeholder="e.g. Rigger Level 2 / Load Test" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Issuing Body</label>
+                        <input id="form-issuer" type="text" placeholder="e.g. TUV / LEEA / OPITO" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Issue Date</label>
+                        <input id="form-issue-date" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Expiry Date</label>
+                        <input id="form-expiry-date" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Barcode / Serial Reference</label>
+                    <input id="form-barcode" type="text" placeholder="Auto-generated if left empty" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono" />
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeAllModals()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Cancel</button>
+                    <button type="button" onclick="saveCertificateRecord()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">Save Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Handover Modal -->
+    <div id="handover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-lg shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Document Handover Log</h3>
+                <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
+                <div class="space-y-2.5 p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">To Account</label>
+                            <select id="handover-to-select" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Type</label>
+                            <select id="handover-type-select" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white">
+                                <option value="DELIVERY">Delivery</option>
+                                <option value="RECEIPT">Receipt</option>
+                            </select>
+                        </div>
+                    </div>
+                    <input id="handover-notes-input" type="text" placeholder="Handover notes or file reference..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white" />
+                    <button type="button" onclick="createHandoverEntry()" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold">Log Handover</button>
+                </div>
+                <div id="handovers-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounts Modal -->
+    <div id="accounts-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-800 w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Active Accounts</h3>
+                <button type="button" onclick="closeAllModals()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+        function parseSharedPayloadFromUrl() {
+            try {
+                const hashStr = window.location.hash || "";
+                const searchParams = new URLSearchParams(window.location.search || "");
+                let encoded = searchParams.get("share") || "";
+                if (!encoded && hashStr.includes("share=")) {
+                    const part = hashStr.split("share=")[1] || "";
+                    encoded = part.split("&")[0] || "";
+                }
+                if (!encoded) return null;
+                const binStr = atob(decodeURIComponent(encoded));
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                }
+                const jsonStr = new TextDecoder().decode(bytes);
+                const parsed = JSON.parse(jsonStr);
+                if (!parsed || typeof parsed !== "object") return null;
+                return normalizeStateShape(parsed, null);
+            } catch (err) {
+                console.warn("Shared link parse warning:", err);
+                return null;
+            }
+        }
+
+        function buildShareableLink() {
+            const payload = {
+                lang: appState.lang,
+                activeAccountId: appState.activeAccountId,
+                accounts: appState.accounts,
+                records: appState.records,
+                handovers: appState.handovers
+            };
+            const utf8Bytes = new TextEncoder().encode(JSON.stringify(payload));
+            let binStr = "";
+            for (let i = 0; i < utf8Bytes.length; i++) {
+                binStr += String.fromCharCode(utf8Bytes[i]);
+            }
+            const encoded = encodeURIComponent(btoa(binStr));
+            const baseUrl = `${window.location.origin}${window.location.pathname}`;
+            return `${baseUrl}#share=${encoded}`;
+        }
+
+        function copyShareableLink() {
+            try {
+                const link = buildShareableLink();
+                if (link.length > 120000) {
+                    showToast(appState.lang === "ar" ? "حجم البيانات كبير للرابط؛ يُنصح باستخدام التصدير JSON أو المزامنة السحابية" : "Dataset is large for a URL; use JSON Export or Cloud Sync");
+                    return;
+                }
+                let copied = false;
+                const ta = document.createElement("textarea");
+                ta.value = link;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    copied = document.execCommand("copy");
+                } catch (_) {
+                    copied = false;
+                }
+                document.body.removeChild(ta);
+
+                if (copied) {
+                    showToast(appState.lang === "ar" ? "تم نسخ الرابط المباشر للمشاركة بنجاح" : "Shareable link copied to clipboard");
+                } else {
+                    window.prompt(appState.lang === "ar" ? "انسخ الرابط التالي لمشاركته:" : "Copy this link to share:", link);
+                }
+            } catch (err) {
+                showToast(appState.lang === "ar" ? "تعذر إنشاء رابط المشاركة" : "Could not generate share link");
+            }
+        }
+
+        function loadInitialState() {
+            const sharedState = parseSharedPayloadFromUrl();
+            if (sharedState && Array.isArray(sharedState.records)) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedState));
+                } catch (e) {
+                    console.warn("Shared state cache warning:", e);
+                }
+                setTimeout(() => {
+                    showToast(sharedState.lang === "ar" ? "تم فتح البيانات المشاركة بنجاح" : "Shared safety records loaded");
+                }, 250);
+                return sharedState;
+            }
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return normalizeStateShape(JSON.parse(raw));
+                }
+            } catch (e) {
+                console.warn("State load fallback:", e);
+            }
+            return {
+                lang: "en",
+                activeAccountId: "admin-1",
+                accounts: [...defaultAccounts],
+                records: [
+                    {
+                        id: "rec-1",
+                        category: "PERSONNEL",
+                        subfolder: "Safety & Induction",
+                        holder: "Ahmed Al-Mansoor",
+                        certType: "H2S & Confined Space",
+                        issuer: "OPITO Accredited",
+                        issueDate: getOffsetDateStr(-90),
+                        expiryDate: getOffsetDateStr(275),
+                        barcode: "CERT-H2S-8841"
+                    },
+                    {
+                        id: "rec-2",
+                        category: "LIFTING_GEAR",
+                        subfolder: "Cranes & Hoists",
+                        holder: "Mobile Crane 80T #MC-04",
+                        certType: "Load Test Certificate",
+                        issuer: "Bureau Inspection",
+                        issueDate: getOffsetDateStr(-345),
+                        expiryDate: getOffsetDateStr(20),
+                        barcode: "LIFT-MC04-2026"
+                    }
+                ],
+                handovers: []
+            };
+        }
+
+        let appState = loadInitialState();
+        let activeCategory = "ALL";
+        let activeSubfolder = "ALL";
+        let activeStatusFilter = "ALL";
+        let activeViewMode = "CARDS";
+        let sortAsc = true;
+        let editingRecordId = null;
+
+        function updateSyncBadge(mode) {
+            const badge = document.getElementById("cloud-sync-badge");
+            const textEl = document.getElementById("cloud-sync-text");
+            const uidEl = document.getElementById("cloud-uid-display");
+            const isAr = appState.lang === "ar";
+            if (uidEl) {
+                const uidLabel = currentUser?.uid ? `Cloud UID: ${currentUser.uid}` : (isAr ? "الوضع المحلي المستقل (جاهز للمزامنة)" : "Standalone Local Mode (Sync Ready)");
+                uidEl.textContent = uidLabel;
+            }
+            if (!badge || !textEl) return;
+            badge.classList.remove("hidden");
+            if (mode === "SYNCED") {
+                badge.className = "hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold";
+                textEl.textContent = isAr ? "مزامنة سحابية نشطة" : "Cloud Synced";
+            } else if (mode === "OFFLINE") {
+                badge.className = "hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-extrabold";
+                textEl.textContent = isAr ? "حفظ محلي مستقل" : "Offline Local";
+            } else {
+                badge.className = "hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-extrabold";
+                textEl.textContent = isAr ? "متصل بالمنصة" : "App Active";
+            }
+        }
+
+        async function pushStateToCloud(showFeedback = false) {
+            if (!db || !currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return false;
+            try {
+                await setDoc(cloudDocRef, {
+                    appId,
+                    ownerUid: currentUser.uid,
+                    lang: appState.lang,
+                    activeAccountId: appState.activeAccountId,
+                    accounts: appState.accounts,
+                    records: appState.records,
+                    handovers: appState.handovers,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                cloudConnected = true;
+                updateSyncBadge("SYNCED");
+                if (showFeedback) {
+                    showToast(appState.lang === "ar" ? "تمت المزامنة مع السحابة بنجاح" : "Synced with cloud successfully");
+                }
+                return true;
+            } catch (err) {
+                console.warn("Cloud write fallback to local cache:", err);
+                updateSyncBadge("OFFLINE");
+                if (showFeedback) {
+                    showToast(appState.lang === "ar" ? "تم الحفظ محلياً؛ تعذر الاتصال السحابي حالياً" : "Saved locally; cloud sync unavailable right now");
+                }
+                return false;
+            }
+        }
+
+        function saveState(syncCloud = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn("State save warning:", e);
+            }
+            if (syncCloud && !isApplyingRemoteSnapshot) {
+                pushStateToCloud(false);
+            }
+        }
+
+        async function syncNowToCloud() {
+            saveState(false);
+            if (!cloudDocRef || !currentUser) {
+                showToast(appState.lang === "ar" ? "تم حفظ النسخة المحلية على جهازك" : "Local device copy is up to date");
+                return;
+            }
+            await pushStateToCloud(true);
+        }
+
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === "undefined" || !__firebase_config) {
+                    updateSyncBadge("OFFLINE");
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    updateSyncBadge("OFFLINE");
+                    return;
+                }
+                const firebaseApp = initializeApp(firebaseConfig);
+                auth = getAuth(firebaseApp);
+                db = getFirestore(firebaseApp);
+
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (!user) {
+                        cloudDocRef = null;
+                        updateSyncBadge("OFFLINE");
+                        return;
+                    }
+                    cloudDocRef = doc(db, "artifacts", appId, "users", user.uid, "hse_workspace", "main_state");
+                    updateSyncBadge("SYNCED");
+
+                    onSnapshot(
+                        cloudDocRef,
+                        (snap) => {
+                            if (!snap.exists()) {
+                                pushStateToCloud(false);
+                                return;
+                            }
+                            const remoteData = snap.data();
+                            if (!remoteData) return;
+                            isApplyingRemoteSnapshot = true;
+                            try {
+                                const merged = normalizeStateShape(remoteData, appState);
+                                const langChanged = merged.lang !== appState.lang;
+                                appState = merged;
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                                if (langChanged) applyLanguage();
+                                renderApp();
+                                updateSyncBadge("SYNCED");
+                            } finally {
+                                isApplyingRemoteSnapshot = false;
+                            }
+                        },
+                        (err) => {
+                            console.warn("Cloud snapshot listener error:", err);
+                            updateSyncBadge("OFFLINE");
+                        }
+                    );
+                });
+            } catch (err) {
+                console.warn("Cloud initialization skipped:", err);
+                updateSyncBadge("OFFLINE");
+            }
+        }
+
+        function setupStandalonePWA() {
+            try {
+                const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#090d16"/><path d="M96 34l52 22v42c0 38-22 62-52 72-30-10-52-34-52-72V56l52-22z" fill="#0ea5e9"/><path d="M74 96l15 15 31-31" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`);
+                const manifestObj = {
+                    name: "HSE Documents & Certificates System",
+                    short_name: "HSE Safety Hub",
+                    description: "Standalone mobile & desktop safety certificates and handover hub",
+                    start_url: "./",
+                    display: "standalone",
+                    background_color: "#090d16",
+                    theme_color: "#090d16",
+                    icons: [
+                        { src: `data:image/svg+xml,${svgIcon}`, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const linkEl = document.getElementById("dynamic-manifest-link");
+                if (linkEl) linkEl.href = manifestUrl;
+
+                if ("serviceWorker" in navigator && window.isSecureContext) {
+                    const swCode = `
+                        const CACHE_NAME = "hse-standalone-v1";
+                        self.addEventListener("install", (e) => {
+                            e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(["./"])));
+                            self.skipWaiting();
+                        });
+                        self.addEventListener("activate", (e) => {
+                            e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
+                            self.clients.claim();
+                        });
+                        self.addEventListener("fetch", (e) => {
+                            if (e.request.method !== "GET") return;
+                            e.respondWith(
+                                fetch(e.request).then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
+                                    return res;
+                                }).catch(() => caches.match(e.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+
+                window.addEventListener("beforeinstallprompt", (e) => {
+                    e.preventDefault();
+                    deferredInstallPrompt = e;
+                    const btn = document.getElementById("install-pwa-btn");
+                    if (btn) {
+                        btn.classList.remove("hidden");
+                        btn.classList.add("inline-flex");
+                    }
+                });
+
+                window.addEventListener("appinstalled", () => {
+                    deferredInstallPrompt = null;
+                    const btn = document.getElementById("install-pwa-btn");
+                    if (btn) {
+                        btn.classList.add("hidden");
+                        btn.classList.remove("inline-flex");
+                    }
+                    showToast(appState.lang === "ar" ? "تم تثبيت البرنامج المستقل على جهازك" : "Standalone app installed");
+                });
+            } catch (err) {
+                console.warn("Standalone setup notice:", err);
+            }
+        }
+
+        async function installStandaloneApp() {
+            if (!deferredInstallPrompt) {
+                showToast(appState.lang === "ar" ? "يمكنك إضافة التطبيق من قائمة المتصفح (إضافة إلى الشاشة الرئيسية)" : "Use browser menu: Add to Home Screen");
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = document.getElementById("install-pwa-btn");
+            if (btn) {
+                btn.classList.add("hidden");
+                btn.classList.remove("inline-flex");
+            }
+        }
+
+        function toggleLanguage() {
+            appState.lang = appState.lang === "ar" ? "en" : "ar";
+            saveState();
+            applyLanguage();
+            renderApp();
+        }
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle("dark");
+        }
+
+        function selectCategory(cat) {
+            activeCategory = activeCategory === cat ? "ALL" : cat;
+            activeSubfolder = "ALL";
+            renderApp();
+        }
+
+        function setStatusFilter(st) {
+            activeStatusFilter = st || "ALL";
+            renderApp();
+        }
+
+        function resetAllFilters() {
+            activeCategory = "ALL";
+            activeSubfolder = "ALL";
+            activeStatusFilter = "ALL";
+            const searchEl = document.getElementById("search-input");
+            if (searchEl) searchEl.value = "";
+            renderApp();
+        }
+
+        function updateFormSubfolders() {
+            const catSelect = document.getElementById("form-category");
+            const subSelect = document.getElementById("form-subfolder");
+            if (!catSelect || !subSelect) return;
+            const mappedKey = catSelect.value === "LIFTING_PLANS" ? "LIFTING_GEAR" : catSelect.value;
+            const subs = categoryConfig[mappedKey]?.subfolders || [];
+            subSelect.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        }
+
+        function deleteRecord(id) {
+            appState.records = appState.records.filter(r => r.id !== id);
+            saveState();
+            renderApp();
+            showToast(appState.lang === "ar" ? "تم حذف السجل" : "Record deleted");
+        }
+
+        function setViewMode(mode) {
+            activeViewMode = mode === "TABLE" ? "TABLE" : "CARDS";
+            const tableWrap = document.getElementById("records-table-wrapper");
+            const cardsGrid = document.getElementById("records-cards-grid");
+            if (tableWrap && cardsGrid) {
+                if (activeViewMode === "TABLE") {
+                    tableWrap.classList.remove("hidden");
+                    cardsGrid.classList.add("hidden");
+                    cardsGrid.classList.remove("grid");
+                } else {
+                    tableWrap.classList.add("hidden");
+                    cardsGrid.classList.remove("hidden");
+                    cardsGrid.classList.add("grid");
+                }
+            }
+            renderRecords();
+        }
+
+        function toggleSortOrder() {
+            sortAsc = !sortAsc;
+            appState.records.sort((a, b) => {
+                const da = a.expiryDate || "";
+                const db = b.expiryDate || "";
+                return sortAsc ? da.localeCompare(db) : db.localeCompare(da);
+            });
+            renderRecords();
+            showToast(sortAsc ? "Sorted: Earliest Expiry" : "Sorted: Latest Expiry");
+        }
+
+        function closeAllModals() {
+            ["scan-modal", "handover-modal", "accounts-modal", "record-detail-modal"].forEach(id => {
+                document.getElementById(id)?.classList.add("hidden");
+            });
+        }
+
+        function openScanModal(presetCat = null) {
+            closeAllModals();
+            editingRecordId = null;
+            const catEl = document.getElementById("form-category");
+            if (catEl && presetCat) {
+                catEl.value = presetCat === "LIFTING_GEAR" ? "LIFTING_PLANS" : presetCat;
+            }
+            updateFormSubfolders();
+            const issueEl = document.getElementById("form-issue-date");
+            const expEl = document.getElementById("form-expiry-date");
+            if (issueEl && !issueEl.value) issueEl.value = getOffsetDateStr(0);
+            if (expEl && !expEl.value) expEl.value = getOffsetDateStr(365);
+            document.getElementById("scan-modal")?.classList.remove("hidden");
+        }
+
+        function saveCertificateRecord() {
+            const catRaw = document.getElementById("form-category")?.value || "PERSONNEL";
+            const category = catRaw === "LIFTING_PLANS" ? "LIFTING_GEAR" : catRaw;
+            const subfolder = document.getElementById("form-subfolder")?.value || "";
+            const holder = (document.getElementById("form-holder")?.value || "").trim();
+            const certType = (document.getElementById("form-cert-type")?.value || "").trim() || "Safety Certificate";
+            const issuer = (document.getElementById("form-issuer")?.value || "").trim() || "Accredited Body";
+            const issueDate = document.getElementById("form-issue-date")?.value || getOffsetDateStr(0);
+            const expiryDate = document.getElementById("form-expiry-date")?.value || getOffsetDateStr(365);
+            const barcode = (document.getElementById("form-barcode")?.value || "").trim() || ("HSE-" + String(Date.now()).slice(-6));
+
+            if (!holder) {
+                showToast(appState.lang === "ar" ? "يرجى إدخال اسم الشخص أو المعدة" : "Please enter holder or equipment name");
+                return;
+            }
+
+            if (editingRecordId) {
+                const idx = appState.records.findIndex(r => r.id === editingRecordId);
+                if (idx !== -1) {
+                    appState.records[idx] = { ...appState.records[idx], category, subfolder, holder, certType, issuer, issueDate, expiryDate, barcode };
+                }
+                editingRecordId = null;
+            } else {
+                appState.records.unshift({
+                    id: "rec-" + Date.now(),
+                    category,
+                    subfolder,
+                    holder,
+                    certType,
+                    issuer,
+                    issueDate,
+                    expiryDate,
+                    barcode
+                });
+            }
+
+            saveState();
+            closeAllModals();
+            renderApp();
+            showToast(appState.lang === "ar" ? "تم الحفظ بنجاح" : "Saved successfully");
+        }
+
+        function openEditRecordModal(id) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+            openScanModal(rec.category);
+            editingRecordId = rec.id;
+            const catEl = document.getElementById("form-category");
+            if (catEl) catEl.value = rec.category === "LIFTING_GEAR" ? "LIFTING_PLANS" : rec.category;
+            updateFormSubfolders();
+            const mapVal = (elId, val) => {
+                const el = document.getElementById(elId);
+                if (el && val !== undefined) el.value = val;
+            };
+            mapVal("form-subfolder", rec.subfolder);
+            mapVal("form-holder", rec.holder);
+            mapVal("form-cert-type", rec.certType);
+            mapVal("form-issuer", rec.issuer);
+            mapVal("form-issue-date", rec.issueDate);
+            mapVal("form-expiry-date", rec.expiryDate);
+            mapVal("form-barcode", rec.barcode);
+        }
+
+        function openRecordDetails(id) {
+            const rec = appState.records.find(r => r.id === id);
+            const body = document.getElementById("record-detail-body");
+            if (!rec || !body) return;
+            closeAllModals();
+            const st = getRecordStatus(rec.expiryDate);
+            body.innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Holder / Equipment</div>
+                    <div class="font-extrabold text-sm text-white mt-0.5">${rec.holder || "-"}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <div class="text-[11px] text-slate-400">Certificate</div>
+                        <div class="font-bold text-white mt-0.5">${rec.certType || "-"}</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <div class="text-[11px] text-slate-400">Status</div>
+                        <div class="font-extrabold text-sky-400 mt-0.5">${st}</div>
+                    </div>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                    <span class="text-slate-400">Issue → Expiry</span>
+                    <span class="font-mono text-white">${rec.issueDate || "-"} → ${rec.expiryDate || "-"}</span>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                    <span class="text-slate-400">Barcode</span>
+                    <span class="font-mono text-sky-400">${rec.barcode || "-"}</span>
+                </div>
+            `;
+            document.getElementById("record-detail-modal")?.classList.remove("hidden");
+        }
+
+        function openHandoverModal() {
+            closeAllModals();
+            const toSel = document.getElementById("handover-to-select");
+            if (toSel) {
+                toSel.innerHTML = appState.accounts
+                    .filter(a => a.id !== appState.activeAccountId)
+                    .map(a => `<option value="${a.id}">${a.name}</option>`)
+                    .join("");
+            }
+            renderHandoversList();
+            document.getElementById("handover-modal")?.classList.remove("hidden");
+        }
+
+        function createHandoverEntry() {
+            const toId = document.getElementById("handover-to-select")?.value;
+            const type = document.getElementById("handover-type-select")?.value || "DELIVERY";
+            const notes = (document.getElementById("handover-notes-input")?.value || "").trim() || "Document handover";
+            if (!toId) return;
+            appState.handovers.unshift({
+                id: "ho-" + Date.now(),
+                fromId: appState.activeAccountId,
+                toId,
+                type,
+                notes,
+                acknowledged: false,
+                createdAt: new Date().toLocaleDateString()
+            });
+            const notesEl = document.getElementById("handover-notes-input");
+            if (notesEl) notesEl.value = "";
+            saveState();
+            renderHandoversList();
+            renderAccountsUI();
+            showToast("Handover logged");
+        }
+
+        function acknowledgeHandover(id) {
+            const item = appState.handovers.find(h => h.id === id);
+            if (!item) return;
+            item.acknowledged = true;
+            saveState();
+            renderHandoversList();
+            renderAccountsUI();
+            showToast("Acknowledged");
+        }
+
+        function renderHandoversList() {
+            const list = document.getElementById("handovers-list");
+            if (!list) return;
+            if (!appState.handovers.length) {
+                list.innerHTML = `<div class="text-center text-slate-500 py-4">No handovers yet.</div>`;
+                return;
+            }
+            list.innerHTML = appState.handovers.map(h => {
+                const fromName = appState.accounts.find(a => a.id === h.fromId)?.name || h.fromId;
+                const toName = appState.accounts.find(a => a.id === h.toId)?.name || h.toId;
+                const canAck = h.toId === appState.activeAccountId && !h.acknowledged;
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between font-bold">
+                            <span>${fromName} → ${toName}</span>
+                            <span class="text-amber-400">${h.type}</span>
+                        </div>
+                        <p class="text-slate-400">${h.notes}</p>
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-[11px] text-slate-500">${h.createdAt || ""}</span>
+                            ${canAck
+                                ? `<button type="button" onclick="acknowledgeHandover('${h.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Acknowledge</button>`
+                                : (h.acknowledged ? `<span class="text-[11px] text-emerald-400 font-bold">✓ Done</span>` : "")}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openAccountsModal() {
+            closeAllModals();
+            renderAccountsUI();
+            document.getElementById("accounts-modal")?.classList.remove("hidden");
+        }
+
+        function applyLanguage() {
+            const isAr = appState.lang === "ar";
+            document.documentElement.lang = isAr ? "ar" : "en";
+            document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setTxt("lang-toggle-label", isAr ? "EN" : "عربي");
+            setTxt("app-brand-title", isAr ? "منظومة شهادات وملفات السلامة" : "HSE Documents & Certificates");
+            setTxt("app-brand-subtitle", isAr ? "إدارة سريعة للهواتف والأجهزة" : "Mobile HSE & Certificate Hub");
+            setTxt("btn-add-cert-label", isAr ? "إضافة شهادة" : "Add / Scan");
+            setTxt("lbl-stat-total", isAr ? "إجمالي السجلات" : "Total Records");
+            setTxt("lbl-stat-valid", isAr ? "سارية" : "Valid");
+            setTxt("lbl-stat-expiring", isAr ? "تنتهي قريباً" : "Expiring Soon");
+            setTxt("lbl-stat-expired", isAr ? "منتهية" : "Expired");
+            setTxt("lbl-categories-title", isAr ? "أقسام السلامة" : "Safety Categories");
+            setTxt("cat-title-PERSONNEL", categoryConfig.PERSONNEL[isAr ? "ar" : "en"]);
+            setTxt("cat-title-EQUIPMENT", categoryConfig.EQUIPMENT[isAr ? "ar" : "en"]);
+            setTxt("cat-title-LIFTING_GEAR", categoryConfig.LIFTING_GEAR[isAr ? "ar" : "en"]);
+            setTxt("lbl-records-title", isAr ? "الشهادات والملفات" : "Certificates & Files");
+            setTxt("lbl-backup-title", isAr ? "المزامنة السحابية والنسخ الاحتياطي" : "Cloud Sync & Local Backup");
+            setTxt("lbl-backup-desc", isAr ? "مزامنة سحابية لحظية مع حفظ محلي فوري وتشغيل مستقل على الجهاز." : "Real-time cloud workspace sync with instant device backup & standalone app mode.");
+            setTxt("btn-sync-now", isAr ? "مزامنة الآن" : "Sync Now");
+            setTxt("btn-share-link", isAr ? "رابط مشاركة" : "Share Link");
+            setTxt("btn-export-label", isAr ? "تصدير" : "Export");
+            setTxt("btn-import-label", isAr ? "استيراد" : "Import");
+            setTxt("install-pwa-label", isAr ? "تثبيت التطبيق" : "Install App");
+            updateSyncBadge(cloudConnected ? "SYNCED" : (currentUser ? "SYNCED" : "OFFLINE"));
+
+            const searchEl = document.getElementById("search-input");
+            if (searchEl) {
+                searchEl.placeholder = isAr ? "ابحث بالاسم أو المعدة أو الباركود..." : "Search name, equipment, barcode...";
+            }
+        }
+
+        function renderAccountsUI() {
+            const sel = document.getElementById("active-account-select");
+            const badge = document.getElementById("active-role-badge");
+            const hoBadge = document.getElementById("handover-pending-badge");
+            const listEl = document.getElementById("accounts-list");
+
+            if (sel) {
+                sel.innerHTML = appState.accounts.map(a => `<option value="${a.id}" ${a.id === appState.activeAccountId ? "selected" : ""}>${a.name}</option>`).join("");
+                sel.onchange = (e) => {
+                    appState.activeAccountId = e.target.value;
+                    saveState();
+                    renderApp();
+                };
+            }
+
+            const activeAcc = appState.accounts.find(a => a.id === appState.activeAccountId) || appState.accounts[0];
+            if (badge && activeAcc) badge.textContent = activeAcc.role;
+
+            if (hoBadge) {
+                const pending = appState.handovers.filter(h => h.toId === appState.activeAccountId && !h.acknowledged).length;
+                hoBadge.textContent = String(pending);
+                hoBadge.classList.toggle("hidden", pending === 0);
+            }
+
+            if (listEl) {
+                listEl.innerHTML = appState.accounts.map(a => `
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-extrabold text-white">${a.name}</div>
+                            <div class="text-[11px] text-slate-400">${a.role}</div>
+                        </div>
+                        <button type="button" onclick="appState.activeAccountId='${a.id}';saveState();renderApp();closeAllModals();" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-[11px] font-bold">Select</button>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function renderStatsAndSubfolders() {
+            let valid = 0, expiring = 0, expired = 0;
+            const catCounts = { PERSONNEL: 0, EQUIPMENT: 0, LIFTING_GEAR: 0 };
+
+            appState.records.forEach(r => {
+                const st = getRecordStatus(r.expiryDate);
+                if (st === "VALID") valid++;
+                else if (st === "EXPIRING") expiring++;
+                else expired++;
+                if (catCounts[r.category] !== undefined) catCounts[r.category]++;
+            });
+
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(val);
+            };
+            setTxt("stat-total", appState.records.length);
+            setTxt("stat-valid", valid);
+            setTxt("stat-expiring", expiring);
+            setTxt("stat-expired", expired);
+            setTxt("cat-count-PERSONNEL", catCounts.PERSONNEL);
+            setTxt("cat-count-EQUIPMENT", catCounts.EQUIPMENT);
+            setTxt("cat-count-LIFTING_GEAR", catCounts.LIFTING_GEAR);
+
+            ["PERSONNEL", "EQUIPMENT", "LIFTING_GEAR"].forEach(catKey => {
+                const btn = document.getElementById("cat-btn-" + catKey);
+                if (!btn) return;
+                const isSelected = activeCategory === catKey;
+                btn.classList.toggle("border-sky-500", isSelected);
+                btn.classList.toggle("bg-slate-800/80", isSelected);
+            });
+
+            const subContainer = document.getElementById("subfolders-container");
+            if (subContainer) {
+                const subs = activeCategory !== "ALL" && categoryConfig[activeCategory] ? categoryConfig[activeCategory].subfolders : [];
+                subContainer.innerHTML = subs.length
+                    ? [`<button type="button" onclick="activeSubfolder='ALL';renderRecords();" class="px-3 py-1 rounded-xl text-xs font-bold ${activeSubfolder === "ALL" ? "bg-sky-600 text-white" : "bg-slate-900 text-slate-300 border border-slate-800"}">All</button>`]
+                        .concat(subs.map(s => `<button type="button" onclick="activeSubfolder='${s}';renderRecords();" class="px-3 py-1 rounded-xl text-xs font-bold ${activeSubfolder === s ? "bg-sky-600 text-white" : "bg-slate-900 text-slate-300 border border-slate-800"}">${s}</button>`))
+                        .join("")
+                    : "";
+            }
+
+            const filterBar = document.getElementById("active-filter-bar");
+            const filterSummary = document.getElementById("active-filter-summary");
+            if (filterBar && filterSummary) {
+                const parts = [];
+                if (activeCategory !== "ALL") parts.push(categoryConfig[activeCategory]?.[appState.lang] || activeCategory);
+                if (activeSubfolder !== "ALL") parts.push(activeSubfolder);
+                if (activeStatusFilter !== "ALL") parts.push(activeStatusFilter);
+                if (parts.length) {
+                    filterBar.classList.remove("hidden");
+                    filterBar.classList.add("flex");
+                    filterSummary.textContent = parts.join(" • ");
+                } else {
+                    filterBar.classList.add("hidden");
+                    filterBar.classList.remove("flex");
+                }
+            }
+        }
+
+        function renderRecords() {
+            const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+            const filtered = appState.records.filter(r => {
+                if (activeCategory !== "ALL" && r.category !== activeCategory) return false;
+                if (activeSubfolder !== "ALL" && r.subfolder !== activeSubfolder) return false;
+                if (activeStatusFilter !== "ALL" && getRecordStatus(r.expiryDate) !== activeStatusFilter) return false;
+                if (q) {
+                    const hay = `${r.holder || ""} ${r.certType || ""} ${r.issuer || ""} ${r.barcode || ""} ${r.subfolder || ""}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const cardsGrid = document.getElementById("records-cards-grid");
+            const tbody = document.getElementById("records-table-body");
+
+            if (cardsGrid) {
+                if (!filtered.length) {
+                    cardsGrid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-500 text-xs sm:text-sm rounded-2xl border border-dashed border-slate-800">${appState.lang === "ar" ? "لا توجد سجلات مطابقة." : "No matching records found."}</div>`;
+                } else {
+                    cardsGrid.innerHTML = filtered.map(r => {
+                        const st = getRecordStatus(r.expiryDate);
+                        const badgeClass = st === "VALID"
+                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                            : (st === "EXPIRING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-rose-500/15 text-rose-300 border-rose-500/30");
+                        return `
+                            <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800/90 space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-sm text-white truncate">${r.holder || "-"}</div>
+                                        <div class="text-xs text-slate-400 truncate">${r.certType || "-"} • ${r.issuer || ""}</div>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${badgeClass}">${st}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-800/70">
+                                    <span>Exp: ${r.expiryDate || "-"}</span>
+                                    <span class="text-sky-400 truncate max-w-[140px]">${r.barcode || ""}</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                                    <button type="button" onclick="openRecordDetails('${r.id}')" class="py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold">${appState.lang === "ar" ? "تفاصيل" : "Details"}</button>
+                                    <button type="button" onclick="openEditRecordModal('${r.id}')" class="py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold">${appState.lang === "ar" ? "تعديل" : "Edit"}</button>
+                                    <button type="button" onclick="deleteRecord('${r.id}')" class="py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold">${appState.lang === "ar" ? "حذف" : "Delete"}</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+                }
+            }
+
+            if (tbody) {
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No matching records found.</td></tr>`;
+                } else {
+                    tbody.innerHTML = filtered.map(r => {
+                        const st = getRecordStatus(r.expiryDate);
+                        return `
+                            <tr class="border-b border-slate-800/70 text-xs">
+                                <td class="py-3 px-3 font-bold text-white">${r.holder || "-"}</td>
+                                <td class="py-3 px-3 text-slate-300">${r.certType || "-"}</td>
+                                <td class="py-3 px-3 font-mono text-sky-400">${r.barcode || "-"}</td>
+                                <td class="py-3 px-3 font-mono text-slate-300">${r.expiryDate || "-"}</td>
+                                <td class="py-3 px-3 font-bold text-slate-200">${st}</td>
+                                <td class="py-3 px-3 text-end space-x-1">
+                                    <button type="button" onclick="openRecordDetails('${r.id}')" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 font-bold text-[11px]">Details</button>
+                                    <button type="button" onclick="openEditRecordModal('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-bold text-[11px]">Edit</button>
+                                    <button type="button" onclick="deleteRecord('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-bold text-[11px]">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join("");
+                }
+            }
+        }
+
+        function exportSystemBackup() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `hse-certificates-backup-${getOffsetDateStr(0)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Backup exported");
+        }
+
+        function importSystemBackup(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || "{}"));
+                    if (!parsed || typeof parsed !== "object") throw new Error("Invalid");
+                    appState = normalizeStateShape(parsed, appState);
+                    saveState(true);
+                    applyLanguage();
+                    renderApp();
+                    showToast(appState.lang === "ar" ? "تم استعادة النسخة ومزامنتها" : "Backup restored & synced");
+                } catch (err) {
+                    showToast(appState.lang === "ar" ? "ملف النسخة الاحتياطية غير صالح" : "Invalid backup file");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        function renderApp() {
+            try {
+                renderAccountsUI();
+                renderStatsAndSubfolders();
+                renderRecords();
+                if (window.lucide && typeof window.lucide.createIcons === "function") {
+                    window.lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn("Render warning:", err);
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            Object.assign(window, {
+                toggleLanguage,
+                toggleTheme,
+                selectCategory,
+                setStatusFilter,
+                resetAllFilters,
+                updateFormSubfolders,
+                openScanModal,
+                saveCertificateRecord,
+                openEditRecordModal,
+                openRecordDetails,
+                deleteRecord,
+                setViewMode,
+                toggleSortOrder,
+                openHandoverModal,
+                createHandoverEntry,
+                acknowledgeHandover,
+                openAccountsModal,
+                closeAllModals,
+                syncNowToCloud,
+                copyShareableLink,
+                installStandaloneApp,
+                exportSystemBackup,
+                importSystemBackup
+            });
+            setupStandalonePWA();
+            applyLanguage();
+            renderApp();
+            initCloudSync();
+            window.addEventListener("hashchange", () => {
+                const incomingShared = parseSharedPayloadFromUrl();
+                if (incomingShared) {
+                    appState = incomingShared;
+                    saveState(true);
+                    applyLanguage();
+                    renderApp();
+                    showToast(appState.lang === "ar" ? "تم تحديث البيانات من الرابط المشارك" : "Updated from shared link");
+                }
+            });
+        });
+    </script>
+</body>
+</html>
