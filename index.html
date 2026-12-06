@@ -1026,6 +1026,15 @@
             showToast(appState.lang === "ar" ? `تمت الموافقة وإنشاء الحساب (الرمز: ${extractedCode})` : `Request approved & account created (PIN: ${extractedCode})`);
         }
 
+        function rejectAccountRequest(reqId) {
+            const req = (appState.accountRequests || []).find(r => r.id === reqId);
+            if (!req) return;
+            req.status = "REJECTED";
+            saveState(true);
+            renderApp();
+            showToast(appState.lang === "ar" ? "تم رفض الطلب" : "Request rejected");
+        }
+
         let appState = loadInitialState();
         let activeCategory = "ALL";
         let activeSubfolder = "ALL";
@@ -1943,10 +1952,16 @@
                 exportSystemBackup,
                 importSystemBackup
             });
-            setupStandalonePWA();
-            applyLanguage();
-            renderApp();
-            initCloudSync();
+            try {
+                setupStandalonePWA();
+                applyLanguage();
+                renderApp();
+                initCloudSync();
+            } catch (err) {
+                console.error("Startup error:", err);
+                const gateEl = document.getElementById("login-gate-screen");
+                if (gateEl) gateEl.classList.remove("hidden");
+            }
             window.addEventListener("hashchange", () => {
                 const incomingShared = parseSharedPayloadFromUrl();
                 if (incomingShared) {
